@@ -78,12 +78,30 @@ public sealed class WeekRoundSkillTests
         Assert.Equal(2, cancelled.Calls.Count);
     }
 
-    [Fact]
-    public async Task RejectsParametersBecauseRoundCountIsNotConfigurable()
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(20L, 20)]
+    public async Task RunsConfiguredNumberOfRounds(object rounds, int expected)
+    {
+        var core = new RecordingSkill();
+        var progress = new List<string>();
+        await new WeekRoundSkill(core).ExecuteAsync(Context(progress: progress), new() { ["rounds"] = rounds }, default);
+
+        Assert.Equal(expected, core.Calls.Count);
+        Assert.Equal($"第 {expected}/{expected} 次单人核心调用", progress[^1]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(1.5)]
+    [InlineData("20")]
+    [InlineData(2147483648L)]
+    public async Task RejectsInvalidRoundCounts(object rounds)
     {
         var core = new RecordingSkill();
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            new WeekRoundSkill(core).ExecuteAsync(Context(), new() { ["rounds"] = 5 }, default));
+            new WeekRoundSkill(core).ExecuteAsync(Context(), new() { ["rounds"] = rounds }, default));
         Assert.Empty(core.Calls);
     }
 

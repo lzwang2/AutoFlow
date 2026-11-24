@@ -3,12 +3,14 @@ using AutoFlow.Core.Skills.LastCloudia.SinglePlayerCore;
 
 namespace AutoFlow.Core.Skills.LastCloudia.WeekRound;
 
-/// <summary>Finite four-call orchestration migrated from activity/week_round/WeekRound.ahk.</summary>
+/// <summary>Finite orchestration migrated from activity/week_round/WeekRound.ahk.</summary>
 public sealed class WeekRoundSkill : ISkill
 {
     public const string SkillName = "LastCloudia.WeekRound";
+    public const string RoundsParameter = "rounds";
+    public const int DefaultRounds = 4;
     public string Name => SkillName;
-    public string Description => "Last Cloudia 周回活动（固定执行四次单人核心）";
+    public string Description => "Last Cloudia 周回活动（按指定次数执行单人核心）";
     public IReadOnlyList<SkillResourceReference> SharedResources => SinglePlayerCoreSkill.ResourceDependencies;
     public IReadOnlyList<SkillConditionReference> SharedConditions => SinglePlayerCoreSkill.ConditionDependencies;
     public IReadOnlyList<SkillFileReference> RequiredFiles { get; } =
@@ -24,18 +26,30 @@ public sealed class WeekRoundSkill : ISkill
         Dictionary<string, object>? parameters,
         CancellationToken cancellationToken)
     {
+        var rounds = DefaultRounds;
         if (parameters is { Count: > 0 })
-            throw new ArgumentException("LastCloudia.WeekRound 不接收参数；轮数固定为 4。");
+        {
+            if (parameters.Count != 1 || !parameters.TryGetValue(RoundsParameter, out var value))
+                throw new ArgumentException("LastCloudia.WeekRound 仅接受 rounds 参数。");
+
+            rounds = value switch
+            {
+                int count when count > 0 => count,
+                long count when count is > 0 and <= int.MaxValue => (int)count,
+                _ => throw new ArgumentException("周回次数必须是正整数。")
+            };
+        }
 
         var singlePlayerCore = _singlePlayerCore
             ?? SkillRegistry.Instance.GetSkill(SinglePlayerCoreSkill.SkillName)
             ?? throw new InvalidOperationException($"未注册技能: {SinglePlayerCoreSkill.SkillName}");
 
-        for (var round = 1; round <= 4; round++)
+        for (var index = 0; index < rounds; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            context.ReportProgress($"第 {round}/4 次单人核心调用");
-            context.Log($"WeekRound: 开始第 {round}/4 次单人核心调用");
+            var round = index + 1;
+            context.ReportProgress($"第 {round}/{rounds} 次单人核心调用");
+            context.Log($"WeekRound: 开始第 {round}/{rounds} 次单人核心调用");
             await singlePlayerCore.ExecuteAsync(
                 context,
                 new Dictionary<string, object>
@@ -44,7 +58,7 @@ public sealed class WeekRoundSkill : ISkill
                     ["last_step"] = 1
                 },
                 cancellationToken);
-            context.Log($"WeekRound: 完成第 {round}/4 次单人核心调用");
+            context.Log($"WeekRound: 完成第 {round}/{rounds} 次单人核心调用");
         }
     }
 }

@@ -47,9 +47,11 @@ public sealed partial class MainViewModel
         LastCloudia = new LastCloudiaViewModel(Log);
         LastCloudia.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName != nameof(LastCloudiaViewModel.SelectedModule)) return;
-            OnPropertyChanged(nameof(GameLoadStatus));
-            CommandManagerRefresh();
+            if (args.PropertyName == nameof(LastCloudiaViewModel.SelectedModule))
+                OnPropertyChanged(nameof(GameLoadStatus));
+            if (args.PropertyName is nameof(LastCloudiaViewModel.SelectedModule)
+                or nameof(LastCloudiaViewModel.HasValidWeekRoundCount))
+                CommandManagerRefresh();
         };
         ReloadGameCommand = new RelayCommand(ReloadSelectedGameTask, () => !IsRunning && LastCloudia.SelectedModule is not null);
         OpenGameInEditorCommand = new RelayCommand(OpenGameInEditor,
@@ -174,7 +176,7 @@ public sealed partial class MainViewModel
                 _executionGate.Exit();
                 return;
             }
-            try { gameTask = module.CreateSnapshot(); }
+            try { gameTask = LastCloudia.CreateRunSnapshot(); }
             catch (Exception ex)
             {
                 TaskStatus = $"Last Cloudia · {module.DisplayName} · 快照失败：{ex.Message}";

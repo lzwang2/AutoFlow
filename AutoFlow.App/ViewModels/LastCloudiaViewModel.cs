@@ -1,10 +1,13 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using AutoFlow.App.Common;
 using AutoFlow.Core.Scripting;
 using AutoFlow.Core.Scripting.Actions;
 using AutoFlow.Core.Scripting.Conditions;
+using AutoFlow.Core.Scripting.Instructions;
 using AutoFlow.Core.Scripting.Rules;
+using AutoFlow.Core.Skills.LastCloudia.WeekRound;
 
 namespace AutoFlow.App.ViewModels;
 
@@ -97,6 +100,7 @@ public sealed class LastCloudiaViewModel : ObservableObject
     private readonly Action<string> _log;
     private LastCloudiaModuleViewModel? _selectedModule;
     private bool _selectionLocked;
+    private string _weekRoundCountText = WeekRoundSkill.DefaultRounds.ToString(CultureInfo.InvariantCulture);
 
     public LastCloudiaViewModel(Action<string> log)
     {
@@ -110,8 +114,8 @@ public sealed class LastCloudiaViewModel : ObservableObject
                 LastCloudiaTaskKind.RuleScript,
                 Path.Combine(TemplateLayout.DirectoryFor(root, "LastCloudia", TemplateKind.Rule), "MultiPlayerGame.rules.json")),
             new(
-                "LastCloudia.WeekRound", "周回活动",
-                "固定执行四次单人核心流程，每次在确认继续再战后进入下一次。",
+                WeekRoundSkill.SkillName, "周回活动",
+                "按设定次数执行周回，每次处理到确认继续再战。",
                 LastCloudiaTaskKind.LinearScript,
                 Path.Combine(TemplateLayout.DirectoryFor(root, "LastCloudia", TemplateKind.LinearScript), "WeekRound.json"))
         };
@@ -132,8 +136,46 @@ public sealed class LastCloudiaViewModel : ObservableObject
         set
         {
             if (SelectionLocked || value is null || !Modules.Contains(value)) return;
-            SetProperty(ref _selectedModule, value);
+            if (SetProperty(ref _selectedModule, value))
+                OnPropertyChanged(nameof(IsWeekRoundSelected));
         }
+    }
+
+    public bool IsWeekRoundSelected => SelectedModule?.Id == WeekRoundSkill.SkillName;
+    public bool HasValidWeekRoundCount => ParseWeekRoundCount() > 0;
+    public bool CanRunSelectedModule =>
+        SelectedModule?.IsRunnable == true && (!IsWeekRoundSelected || HasValidWeekRoundCount);
+
+    public string WeekRoundCountText
+    {
+        get => _weekRoundCountText;
+        set
+        {
+            if (SelectionLocked || !SetProperty(ref _weekRoundCountText, value)) return;
+            OnPropertyChanged(nameof(HasValidWeekRoundCount));
+        }
+    }
+
+    private int ParseWeekRoundCount() =>
+        int.TryParse(WeekRoundCountText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) ? count : 0;
+
+    internal LastCloudiaTaskSnapshot CreateRunSnapshot()
+    {
+        var module = SelectedModule ?? throw new InvalidOperationException("请先选择功能。");
+        var snapshot = module.CreateSnapshot();
+        if (!IsWeekRoundSelected) return snapshot;
+
+        var rounds = ParseWeekRoundCount();
+        if (rounds <= 0) throw new InvalidOperationException("周回次数必须是正整数。");
+        var action = snapshot.LinearScript!.Steps.SingleOrDefault()?.Action;
+        if (action?.Type != CommandType.CallSkill ||
+            !string.Equals(action.Parameters.GetValueOrDefault(nameof(Instruction.SkillName))?.ToString(),
+                WeekRoundSkill.SkillName, StringComparison.Ordinal))
+            throw new InvalidOperationException("周回活动模板必须包含一个周回流程步骤。");
+
+        action.Parameters[nameof(Instruction.SkillParameters)] =
+            new Dictionary<string, object> { [WeekRoundSkill.RoundsParameter] = rounds };
+        return snapshot;
     }
 
     public (ConditionLibrary Conditions, ActionBlockLibrary Blocks) LoadLibraries()

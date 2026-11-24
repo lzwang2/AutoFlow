@@ -94,6 +94,28 @@ public sealed class WorkspaceTests
     });
 
     [Fact]
+    public void WeekRoundCountIsCopiedIntoEachRunSnapshot() => OnUi(() =>
+    {
+        using var vm = new MainViewModel(new Dialogs());
+        vm.WorkspaceIndex = 1;
+        vm.LastCloudia.SelectedModule = Assert.Single(vm.LastCloudia.Modules, m => m.Id == "LastCloudia.WeekRound");
+        Assert.Equal("4", vm.LastCloudia.WeekRoundCountText);
+        vm.LastCloudia.WeekRoundCountText = "";
+        Assert.False(vm.LastCloudia.CanRunSelectedModule);
+        Assert.Throws<InvalidOperationException>(() => vm.LastCloudia.CreateRunSnapshot());
+
+        vm.LastCloudia.WeekRoundCountText = "1";
+        var first = vm.LastCloudia.CreateRunSnapshot().LinearScript!;
+        vm.LastCloudia.WeekRoundCountText = "20";
+        var second = vm.LastCloudia.CreateRunSnapshot().LinearScript!;
+        var expander = new ScriptStepExpander();
+        Assert.Equal(1, Assert.Single(expander.Expand(first, "test")).Instruction.SkillParameters!["rounds"]);
+        Assert.Equal(20, Assert.Single(expander.Expand(second, "test")).Instruction.SkillParameters!["rounds"]);
+        Assert.Null(Assert.Single(expander.Expand(vm.LastCloudia.SelectedModule!.LinearScript!, "test")).Instruction.SkillParameters);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public void WeekRoundModuleOpensOneCallSkillInLinearEditor() => OnUi(() =>
     {
         using var vm = new MainViewModel(new Dialogs());

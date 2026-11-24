@@ -109,7 +109,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         RunScriptCommand = new RelayCommand(BeginRun,
             () => !IsRunning && SelectedWindow != null &&
-                (IsGameWorkspace ? LastCloudia?.SelectedModule?.IsRunnable == true : (IsLinearMode ? Steps.Count > 0 : Rules.Count > 0)));
+                (IsGameWorkspace ? LastCloudia?.CanRunSelectedModule == true : (IsLinearMode ? Steps.Count > 0 : Rules.Count > 0)));
         StopScriptCommand = new RelayCommand(StopScript, () => IsRunning);
 
         PickCoordinateCommand = new RelayCommand(() => IsPickingCoordinate = true,

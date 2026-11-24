@@ -5,7 +5,7 @@
   "Name": "周回活动",
   "Metadata": {
     "ScriptVersion": "1.0.0",
-    "Description": "固定执行四次单人核心流程",
+    "Description": "按运行设定的次数执行单人核心流程，默认四次",
     "TargetWindowTitle": "Last Cloudia",
     "Tags": [
       "LastCloudia",
