@@ -1,0 +1,16 @@
+{
+  "Id": "LastCloudia.Home",
+  "Name": "主页",
+  "Description": "游戏主页。请在图像条件库中重新框选区域并覆盖占位图片。",
+  "TemplatePath": "LastCloudia/images/home.png",
+  "RegionX1": 97,
+  "RegionY1": 912,
+  "RegionX2": 177,
+  "RegionY2": 992,
+  "HasRegion": true,
+  "MatchThreshold": 0.85,
+  "MeanDiffThreshold": 30.0,
+  "ReferenceOuterWidth": 750,
+  "ReferenceOuterHeight": 1040,
+  "Tags": []
+}

@@ -768,6 +768,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RebuildAvailableConditions();
         RebuildAvailableActionBlocks();
         RebuildLibraryTabs();
+        CaptureLibraryBaselines();
         RefreshTemplateLibrary();
     }
 
@@ -1353,6 +1354,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             {
                 Log($"[条件库] {warning}");
             }
+            MarkConditionClean(condition);
             return true;
         }
         catch (Exception ex)
@@ -1549,11 +1551,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// Wraps a rule, giving it a live lookup into the condition library. Every rule view model
-    /// must go through here: one built without the lookup cannot resolve its ConditionRef and
-    /// would render every rule as a broken reference.
+    /// Wraps a rule with live lookups into both shared libraries. Every rule view model must go
+    /// through here: a missing lookup renders an otherwise valid reference as broken.
     /// </summary>
-    private RuleViewModel CreateRuleViewModel(Rule rule) => new(rule, LookupCondition);
+    private RuleViewModel CreateRuleViewModel(Rule rule)
+        => new(rule, LookupCondition, LookupActionBlock);
 
     private void RemoveSelectedRule()
     {
@@ -1735,6 +1737,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
             RefreshTemplateLibrary();
             OnPropertyChanged(nameof(SelectedRuleLibraryTarget));
+            MarkRuleClean(SelectedRule);
         }
         catch (Exception ex)
         {
@@ -1989,6 +1992,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _currentLinearTemplatePath = path;
             RefreshTemplateLibrary();
             OnPropertyChanged(nameof(LinearLibraryTarget));
+            MarkLinearClean();
 
             Log(overwrote
                 ? $"已写回线性脚本库: {Path.GetFileName(path)}"
@@ -2027,6 +2031,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         _currentFilePath = null;
         ScriptName = "未命名脚本";
+        CaptureEditorBaseline();
         Log("新建脚本");
     }
 
@@ -2093,6 +2098,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     _windowInfoService.SetTargetWindowTitle(script.Metadata.TargetWindowTitle);
                 }
 
+                CaptureEditorBaseline();
                 Log($"打开规则脚本: {dialog.FileName} ({Rules.Count} 条规则)");
             }
             else
@@ -2114,6 +2120,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     _windowInfoService.SetTargetWindowTitle(document.Metadata.TargetWindowTitle);
                 }
 
+                CaptureEditorBaseline();
                 Log($"打开脚本: {dialog.FileName} ({Steps.Count} 步)");
             }
         }
@@ -2295,6 +2302,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 document.Metadata.TargetWindowTitle = SelectedWindow?.Title ?? _windowInfoService.GetTargetWindowTitle();
                 _documentService.Save(document, path);
                 Log($"保存脚本: {path}");
+                MarkLinearClean();
             }
             else
             {
@@ -2305,6 +2313,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 var script = BuildRuleDocument();
                 _ruleService.Save(script, path);
                 Log($"保存规则脚本: {path}");
+                MarkAllRulesClean();
             }
             return true;
         }

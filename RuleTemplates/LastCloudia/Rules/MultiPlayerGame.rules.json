@@ -1,49 +1,147 @@
 {
   "Schema": "autoflow/rule-script",
   "FormatVersion": 2,
-  "OuterWidth": 750,
-  "OuterHeight": 1040,
-  "IdleTickMs": 500,
   "Metadata": {
+    "ScriptVersion": "1.0.0",
     "Description": "Last Cloudia 多人游戏完整流程",
     "TargetWindowTitle": "Last Cloudia"
   },
   "Rules": [
     {
+      "Name": "活动素材育成-返回主页",
+      "Enabled": true,
+      "ConditionRef": "LastCloudia.EventMaterialTraining",
+      "TriggerOnce": false,
+      "Actions": [],
+      "Steps": [
+        {
+          "BlockRef": {
+            "BlockId": "LastCloudia.BackFromEventMaterialTraining"
+          },
+          "IsAction": false,
+          "IsBlockRef": true
+        },
+        {
+          "Action": {
+            "Type": 3,
+            "Parameters": {
+              "IntervalToNextInstructionMs": 100,
+              "WaitTimeMilliseconds": 1000
+            }
+          },
+          "IsAction": true,
+          "IsBlockRef": false
+        }
+      ]
+    },
+    {
+      "Name": "主页-进入多人游戏",
+      "Enabled": true,
+      "ConditionRef": "LastCloudia.Home",
+      "TriggerOnce": false,
+      "Actions": [],
+      "Steps": [
+        {
+          "BlockRef": {
+            "BlockId": "LastCloudia.EnterMultiplayer"
+          },
+          "IsAction": false,
+          "IsBlockRef": true
+        },
+        {
+          "Action": {
+            "Type": 3,
+            "Parameters": {
+              "IntervalToNextInstructionMs": 100,
+              "WaitTimeMilliseconds": 1000
+            }
+          },
+          "IsAction": true,
+          "IsBlockRef": false
+        }
+      ]
+    },
+    {
       "Name": "找到房间-点击第一个",
       "Enabled": true,
+      "ConditionRef": "LastCloudia.Welcome",
       "TriggerOnce": false,
       "Actions": [
         {
-          "CommandType": "Click",
-          "PositionX": 344,
-          "PositionY": 329,
-          "IntervalToNextInstructionMs": 800
+          "CommandType": 0,
+          "IntervalToNextInstructionMs": 800,
+          "PositionX": 344.0,
+          "PositionY": 329.0,
+          "MouseButton": 0,
+          "ClickCount": 1,
+          "MatchThreshold": 0.85,
+          "MeanDiffThreshold": 30.0,
+          "WaitTimeoutMs": 10000,
+          "ClickAfterMatch": false,
+          "WaitColorTolerance": 15,
+          "WaitTimeMilliseconds": 0,
+          "LoopBackToIndex": 0,
+          "LoopCount": -1
         },
         {
-          "CommandType": "WaitTime",
-          "WaitTimeMilliseconds": 1000
+          "CommandType": 3,
+          "IntervalToNextInstructionMs": 100,
+          "PositionX": 0.0,
+          "PositionY": 0.0,
+          "MouseButton": 0,
+          "ClickCount": 1,
+          "MatchThreshold": 0.85,
+          "MeanDiffThreshold": 30.0,
+          "WaitTimeoutMs": 10000,
+          "ClickAfterMatch": false,
+          "WaitColorTolerance": 15,
+          "WaitTimeMilliseconds": 1000,
+          "LoopBackToIndex": 0,
+          "LoopCount": -1
         }
       ],
-      "ConditionRef": "LastCloudia.Welcome"
+      "Steps": []
     },
     {
       "Name": "没有房间-更新列表",
       "Enabled": true,
+      "ConditionRef": "LastCloudia.NoRoom",
       "TriggerOnce": false,
       "Actions": [
         {
-          "CommandType": "Click",
-          "PositionX": 647,
-          "PositionY": 955,
-          "IntervalToNextInstructionMs": 800
+          "CommandType": 0,
+          "IntervalToNextInstructionMs": 800,
+          "PositionX": 647.0,
+          "PositionY": 955.0,
+          "MouseButton": 0,
+          "ClickCount": 1,
+          "MatchThreshold": 0.85,
+          "MeanDiffThreshold": 30.0,
+          "WaitTimeoutMs": 10000,
+          "ClickAfterMatch": false,
+          "WaitColorTolerance": 15,
+          "WaitTimeMilliseconds": 0,
+          "LoopBackToIndex": 0,
+          "LoopCount": -1
         },
         {
-          "CommandType": "WaitTime",
-          "WaitTimeMilliseconds": 6000
+          "CommandType": 3,
+          "IntervalToNextInstructionMs": 100,
+          "PositionX": 0.0,
+          "PositionY": 0.0,
+          "MouseButton": 0,
+          "ClickCount": 1,
+          "MatchThreshold": 0.85,
+          "MeanDiffThreshold": 30.0,
+          "WaitTimeoutMs": 10000,
+          "ClickAfterMatch": false,
+          "WaitColorTolerance": 15,
+          "WaitTimeMilliseconds": 6000,
+          "LoopBackToIndex": 0,
+          "LoopCount": -1
         }
       ],
-      "ConditionRef": "LastCloudia.NoRoom"
+      "Steps": []
     },
     {
       "Name": "其他情况-调用多人核心流程",
@@ -51,14 +149,30 @@
       "TriggerOnce": false,
       "Actions": [
         {
-          "CommandType": "CallSkill",
+          "CommandType": 5,
+          "IntervalToNextInstructionMs": 500,
+          "PositionX": 0.0,
+          "PositionY": 0.0,
+          "MouseButton": 0,
+          "ClickCount": 1,
+          "MatchThreshold": 0.85,
+          "MeanDiffThreshold": 30.0,
+          "WaitTimeoutMs": 10000,
+          "ClickAfterMatch": false,
+          "WaitColorTolerance": 15,
+          "WaitTimeMilliseconds": 0,
+          "LoopBackToIndex": 0,
+          "LoopCount": -1,
           "SkillName": "LastCloudia.MultiPlayerCore",
           "SkillParameters": {
             "is_room_owner": false
-          },
-          "IntervalToNextInstructionMs": 500
+          }
         }
-      ]
+      ],
+      "Steps": []
     }
-  ]
+  ],
+  "IdleTickMs": 500,
+  "OuterWidth": 750,
+  "OuterHeight": 1040
 }

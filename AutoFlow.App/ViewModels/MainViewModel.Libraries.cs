@@ -518,6 +518,7 @@ public sealed partial class MainViewModel
         }
 
         LibraryConditions.Remove(condition);
+        RemoveConditionBaseline(condition.Id);
         SelectedLibraryCondition = LibraryConditions.FirstOrDefault();
         RebuildAvailableConditions();
         RefreshConditionDependentViews();
@@ -593,6 +594,7 @@ public sealed partial class MainViewModel
         try
         {
             var path = _actionBlockLibrary.Save(block, SelectedGame);
+            _savedActionBlockFingerprints[block.Id] = Fingerprint(block);
             Log($"已新建动作块 '{id}': {path}");
         }
         catch (Exception ex)
@@ -638,6 +640,7 @@ public sealed partial class MainViewModel
         }
 
         LibraryActionBlocks.Remove(block);
+        RemoveActionBlockBaseline(block.Id);
         SelectedLibraryActionBlock = LibraryActionBlocks.FirstOrDefault();
         RebuildAvailableActionBlocks();
 
@@ -667,6 +670,7 @@ public sealed partial class MainViewModel
             }
 
             RebuildAvailableActionBlocks();
+            MarkActionBlockClean(block);
             foreach (var step in Steps)
             {
                 step.RefreshConditionView();

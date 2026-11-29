@@ -1,0 +1,16 @@
+{
+  "Id": "LastCloudia.EventMaterialTraining",
+  "Name": "活动素材育成刷取界面",
+  "Description": "活动素材育成刷取页面。请在图像条件库中重新框选区域并覆盖占位图片。",
+  "TemplatePath": "LastCloudia/images/event_material_training.png",
+  "RegionX1": 217,
+  "RegionY1": 179,
+  "RegionX2": 340,
+  "RegionY2": 208,
+  "HasRegion": true,
+  "MatchThreshold": 0.85,
+  "MeanDiffThreshold": 30.0,
+  "ReferenceOuterWidth": 750,
+  "ReferenceOuterHeight": 1040,
+  "Tags": []
+}

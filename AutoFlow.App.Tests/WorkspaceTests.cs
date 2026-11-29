@@ -21,9 +21,14 @@ public sealed class WorkspaceTests
     private sealed class Dialogs : IEditorInteraction
     {
         public MessageBoxResult Answer = MessageBoxResult.No;
+        public int ConfirmCount;
         public string? Path;
         public string? Error;
-        public MessageBoxResult ConfirmReplacement() => Answer;
+        public MessageBoxResult ConfirmReplacement()
+        {
+            ConfirmCount++;
+            return Answer;
+        }
         public string? ChooseSavePath(string name) => Path;
         public void ReportSaveFailure(string message) => Error = message;
     }
@@ -52,7 +57,8 @@ public sealed class WorkspaceTests
     [Fact]
     public void NavigationLoadsCompletePresetWithoutChangingEditorAndCopiesKeepMetadata() => OnUi(() =>
     {
-        using var vm = new MainViewModel(new Dialogs());
+        var dialogs = new Dialogs();
+        using var vm = new MainViewModel(dialogs);
         vm.SelectedGame = "OtherGame";
         var size = (vm.ResizeWidth, vm.ResizeHeight, vm.ScriptReferenceWidth, vm.ScriptReferenceHeight);
         vm.WorkspaceIndex = 1;
@@ -66,18 +72,21 @@ public sealed class WorkspaceTests
         Assert.Equal("OtherGame", vm.SelectedGame);
         vm.OpenGameInEditorCommand.Execute(null);
         Assert.Equal(0, vm.WorkspaceIndex);
-        Assert.Equal(3, vm.Rules.Count);
+        Assert.Equal(5, vm.Rules.Count);
         var presetPath = System.IO.Path.Combine(AppContext.BaseDirectory, "RuleTemplates", "LastCloudia", "Rules", "MultiPlayerGame.rules.json");
         Assert.Equal(presetPath, vm.LastCloudia.SelectedModule.ScriptPath);
         var entry = Assert.Single(new TemplateIndex().Build("LastCloudia", TemplateKind.Rule, out _),
             entry => string.Equals(entry.FilePath, presetPath, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(3, entry.ItemCount);
+        Assert.Equal(5, entry.ItemCount);
         var expected = GameTaskScript.Load(presetPath);
         var snapshot = vm.BuildRuleDocument();
         Assert.Equal(expected.IdleTickMs, snapshot.IdleTickMs);
         Assert.Equal(expected.Metadata.Description, snapshot.Metadata.Description);
         Assert.Equal(expected.Rules.Select(r => r.Name), snapshot.Rules.Select(r => r.Name));
         Assert.Equal(JsonConvert.SerializeObject(expected), JsonConvert.SerializeObject(snapshot));
+        vm.OpenGameInEditorCommand.Execute(null);
+        Assert.Equal(0, dialogs.ConfirmCount);
+        Assert.NotNull(vm.Rules[0].Actions[0].Block);
         var copyPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "AutoFlow-copy-" + Guid.NewGuid().ToString("N") + ".rules.json");
         try
         {
@@ -89,6 +98,7 @@ public sealed class WorkspaceTests
         vm.Rules[0].Enabled = false;
         vm.WorkspaceIndex = 1;
         vm.OpenGameInEditorCommand.Execute(null);
+        Assert.Equal(1, dialogs.ConfirmCount);
         Assert.True(vm.Rules[0].Enabled);
         return Task.CompletedTask;
     });

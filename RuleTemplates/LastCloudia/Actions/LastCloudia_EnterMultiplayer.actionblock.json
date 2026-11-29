@@ -1,0 +1,18 @@
+{
+  "Id": "LastCloudia.EnterMultiplayer",
+  "Name": "主页进入多人游戏",
+  "Description": "点击主页上的多人游戏入口。坐标待从预览拾取。",
+  "Steps": [
+    {
+      "Type": 0,
+      "Parameters": {
+        "IntervalToNextInstructionMs": 1000,
+        "PositionX": 589.0,
+        "PositionY": 852.0,
+        "MouseButton": 0,
+        "ClickCount": 1
+      }
+    }
+  ],
+  "ConditionRefs": []
+}

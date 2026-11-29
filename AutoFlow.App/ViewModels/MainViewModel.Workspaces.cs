@@ -117,13 +117,14 @@ public sealed partial class MainViewModel
             try { ResizeWidth = script.OuterWidth; ResizeHeight = script.OuterHeight; }
             finally { _suppressProfileSave = false; }
         }
+        CaptureEditorBaseline();
         WorkspaceIndex = 0;
         Log($"已在编辑器中打开{module.DisplayName}副本；保存时请选择新位置，修改不会同步回专用面板。");
     }
 
     private bool ProtectEditorWork()
     {
-        if (Rules.Count == 0 && Steps.Count == 0 && LibraryConditions.Count == 0 && LibraryActionBlocks.Count == 0)
+        if (!HasUnsavedEditorChanges())
             return true;
         var answer = _editorInteraction.ConfirmReplacement();
         if (answer == MessageBoxResult.Cancel) return false;
@@ -153,6 +154,7 @@ public sealed partial class MainViewModel
                 block.ApplyToModel();
                 _actionBlockLibrary.Save(block.Model, SelectedGame);
             }
+            CaptureEditorBaseline();
             return true;
         }
         catch (Exception ex)
