@@ -1,0 +1,17 @@
+{
+  "IsConfigured": true,
+  "Id": "LastCloudia.CollaborationEventHome",
+  "Name": "联动活动首页",
+  "Description": "用于识别联动活动首页。",
+  "TemplatePath": "LastCloudia/images/collaboration_event_home.png",
+  "RegionX1": 655,
+  "RegionY1": 924,
+  "RegionX2": 696,
+  "RegionY2": 971,
+  "HasRegion": true,
+  "MatchThreshold": 0.85,
+  "MeanDiffThreshold": 30.0,
+  "ReferenceOuterWidth": 750,
+  "ReferenceOuterHeight": 1040,
+  "Tags": []
+}

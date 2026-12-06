@@ -1,0 +1,17 @@
+{
+  "IsConfigured": true,
+  "Id": "LastCloudia.LimitedTimeEventList",
+  "Name": "期间限定活动列表页",
+  "Description": "用于识别期间限定活动列表页面。",
+  "TemplatePath": "LastCloudia/images/limited_time_event_list.png",
+  "RegionX1": 126,
+  "RegionY1": 123,
+  "RegionX2": 198,
+  "RegionY2": 140,
+  "HasRegion": true,
+  "MatchThreshold": 0.85,
+  "MeanDiffThreshold": 30.0,
+  "ReferenceOuterWidth": 750,
+  "ReferenceOuterHeight": 1040,
+  "Tags": []
+}
