@@ -33,33 +33,54 @@ public sealed class SharedScriptResources
     public void ValidateSkillDependencies(IEnumerable<ExpandedStep> steps, string? appDirectory = null)
     {
         appDirectory ??= AppContext.BaseDirectory;
+        var errors = new List<Exception>();
+        var aggregate = false;
+        void Check(Action validate) { try { validate(); } catch (Exception ex) { if (!aggregate) throw; errors.Add(ex); } }
         foreach (var step in steps)
         {
+            var skill = step.Instruction.CommandType == CommandType.CallSkill
+                ? SkillRegistry.Instance.GetSkill(step.Instruction.SkillName?.Trim() ?? "") : null;
+            aggregate = skill?.CollectDependencyErrors == true;
+            Check(() => ResourceConfiguration.ValidateAction(step.Instruction, step.Origin));
+            if (step.Condition is not null) Check(() => ResourceConfiguration.ValidateCondition(step.Condition));
             if (step.Instruction.CommandType != CommandType.CallSkill) continue;
-            var skill = SkillRegistry.Instance.GetSkill(step.Instruction.SkillName?.Trim() ?? "");
             if (skill is null) continue; // Unknown skills are reported by the caller's skill validation.
             foreach (var dependency in skill.SharedResources)
             {
-                ValidateConditionImage(dependency.ConditionId, skill.Name, step.Origin);
-                var actions = ResolveBlock(dependency.ActionBlockId, skill.Name);
-                if (actions.Count == 0 || actions.Any(a => a.Instruction.CommandType is not (CommandType.Click or CommandType.WaitTime)))
-                    throw new InvalidOperationException($"技能 {skill.Name} 动作块 {dependency.ActionBlockId} 必须是非空的点击／等待动作序列。");
+                Check(() => ValidateConditionImage(dependency.ConditionId, skill.Name, step.Origin));
+                Check(() => ValidateBlock(dependency.ActionBlockId, skill.Name));
             }
+            foreach (var dependency in skill.SharedActions)
+                Check(() => ValidateBlock(dependency.ActionBlockId, skill.Name));
             foreach (var dependency in skill.SharedConditions)
-                ValidateConditionImage(dependency.ConditionId, skill.Name, step.Origin);
+                Check(() => ValidateConditionImage(dependency.ConditionId, skill.Name, step.Origin));
             foreach (var dependency in skill.RequiredFiles)
             {
                 var path = Path.Combine(appDirectory, dependency.RelativePath);
                 if (!File.Exists(path))
-                    throw new FileNotFoundException($"技能 {skill.Name} 所需文件缺失: {path}");
+                    Check(() => throw new FileNotFoundException($"技能 {skill.Name} 所需文件缺失: {path}"));
             }
         }
+        if (errors.Count == 1) throw errors[0];
+        if (errors.Count > 1) throw new InvalidOperationException("资源配置未完成：\n" + string.Join("\n", errors.Select(e => e.Message).Distinct()));
     }
 
     private void ValidateConditionImage(string id, string owner, string origin)
     {
         var condition = _conditions.Require(id, owner, origin);
-        if (!File.Exists(condition.EffectiveTemplatePath))
-            throw new FileNotFoundException($"技能 {owner} 条件 {condition.Id} 的图片缺失: {condition.EffectiveTemplatePath}");
+        try { ResourceConfiguration.ValidateCondition(condition); }
+        catch (FileNotFoundException ex) { throw new FileNotFoundException($"技能 {owner}: {ex.Message}", ex); }
+    }
+
+    private void ValidateBlock(string id, string owner)
+    {
+        var actions = ResolveBlock(id, owner);
+        if (actions.Count == 0 || actions.Any(a => a.Instruction.CommandType is not (CommandType.Click or CommandType.WaitTime)))
+            throw new InvalidOperationException($"技能 {owner} 动作块 {id} 必须是非空的点击／等待动作序列。");
+        foreach (var action in actions)
+        {
+            ResourceConfiguration.ValidateAction(action.Instruction, action.Origin);
+            if (action.Condition is not null) ResourceConfiguration.ValidateCondition(action.Condition);
+        }
     }
 }

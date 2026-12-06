@@ -38,7 +38,9 @@ public static class ActionSpecMapper
             nameof(Instruction.PositionX),
             nameof(Instruction.PositionY),
             nameof(Instruction.MouseButton),
-            nameof(Instruction.ClickCount)
+            nameof(Instruction.ClickCount),
+            nameof(Instruction.UseCurrentMousePosition),
+            nameof(Instruction.ClickIntervalMs)
         },
         [CommandType.WaitImage] = new[]
         {

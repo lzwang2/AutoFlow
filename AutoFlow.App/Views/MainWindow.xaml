@@ -268,6 +268,20 @@
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="4">
                                 <StackPanel DataContext="{Binding SelectedInstruction}"
                                             IsEnabled="{Binding Converter={StaticResource NullToBool}}">
+                                    <WrapPanel Margin="0,4,0,8">
+                                        <WrapPanel.Style>
+                                            <Style TargetType="WrapPanel">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers><DataTrigger Binding="{Binding CommandType}" Value="CallSkill">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger></Style.Triggers>
+                                            </Style>
+                                        </WrapPanel.Style>
+                                        <Button Content="编辑关联条件" Padding="6,3" Margin="0,0,4,0"
+                                                Command="{Binding DataContext.EditSkillConditionsCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                        <Button Content="编辑关联动作" Padding="6,3"
+                                                Command="{Binding DataContext.EditSkillActionsCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                    </WrapPanel>
                                     <!-- Position (Click / WaitColor) -->
                                     <StackPanel x:Name="PositionPanel">
                                         <StackPanel.Style>
@@ -685,6 +699,11 @@
                             <TextBlock Grid.Row="0" FontWeight="Bold" Margin="0,0,0,4"
                                        Text="{Binding SelectedGame, StringFormat=条件列表 ({0})}" />
                             <StackPanel Grid.Row="1" Margin="0,0,0,4">
+                                <StackPanel Margin="0,0,0,8" Visibility="{Binding IsConditionResourceFiltered, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding ConditionResourceSource, StringFormat=关联资源：{0}}" FontWeight="Bold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding ConditionResourceSkillId, StringFormat=技能：{0}}" FontSize="11" Foreground="#555" TextWrapping="Wrap" Margin="0,4,0,4" />
+                                    <Button Content="清除筛选" Command="{Binding ClearConditionResourceFilterCommand}" HorizontalAlignment="Left" Padding="8,3" />
+                                </StackPanel>
                                 <!-- The list is a working set, not the library. Says so, because an
                                      empty list and an empty library look identical otherwise. -->
                                 <TextBlock Text="{Binding ConditionWorkingSetSummary}" Foreground="#777"
@@ -707,14 +726,13 @@
                                             Command="{Binding RevealConditionFileCommand}" />
                                 </WrapPanel>
                             </StackPanel>
-                            <ListBox Grid.Row="2" ItemsSource="{Binding LibraryConditions}"
+                            <ListBox Grid.Row="2" ItemsSource="{Binding VisibleLibraryConditions}"
                                      SelectedItem="{Binding SelectedLibraryCondition}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Margin="0,2">
-                                            <TextBlock Text="{Binding Id}" FontFamily="Consolas" FontSize="11" />
-                                            <TextBlock Text="{Binding Name}" Foreground="#555" FontSize="11"
-                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="12" ToolTip="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Id}" Foreground="#777" FontFamily="Consolas" FontSize="10" ToolTip="{Binding Id}" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
@@ -745,9 +763,15 @@
 
                                 <TextBlock Text="描述 (可选)" Margin="0,8,0,2" />
                                 <TextBox Text="{Binding SelectedLibraryCondition.Description, UpdateSourceTrigger=PropertyChanged}" />
+                                <CheckBox Content="配置已完成（补齐截图、区域后勾选并保存）" Margin="0,8,0,0"
+                                          IsChecked="{Binding SelectedLibraryCondition.IsConfigured}" />
 
                                 <TextBlock Text="截图路径 (相对模板库根，形如 游戏名/images/xxx.png)" Margin="0,8,0,2" />
                                 <TextBox Text="{Binding SelectedLibraryCondition.TemplatePath, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="查看原始截图" Margin="0,5,0,0" Padding="8,4"
+                                        HorizontalAlignment="Left"
+                                        ToolTip="查看条件当前引用的图片，支持放大及查看图片路径"
+                                        Command="{Binding ViewConditionImageCommand}" />
 
                                 <!-- Capture. Needs the preview running, which is why the hint says so
                                      rather than leaving a disabled button unexplained. -->
@@ -879,7 +903,14 @@
 
                             <TextBlock Grid.Row="0" FontWeight="Bold" Margin="0,0,0,4"
                                        Text="{Binding SelectedGame, StringFormat=动作块列表 ({0})}" />
-                            <WrapPanel Grid.Row="1" Margin="0,0,0,4">
+                            <StackPanel Grid.Row="1" Margin="0,0,0,4">
+                                <StackPanel Margin="0,0,0,8" Visibility="{Binding IsActionResourceFiltered, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding ActionResourceSource, StringFormat=关联资源：{0}}" FontWeight="Bold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding ActionResourceSkillId, StringFormat=技能：{0}}" FontSize="11" Foreground="#555" TextWrapping="Wrap" Margin="0,4,0,4" />
+                                    <Button Content="清除筛选" Command="{Binding ClearActionResourceFilterCommand}" HorizontalAlignment="Left" Padding="8,3" />
+                                    <TextBlock Text="{Binding ActionResourceMessage}" TextWrapping="Wrap" FontSize="11" Foreground="#777" Margin="0,4,0,0" />
+                                </StackPanel>
+<WrapPanel Margin="0,0,0,4">
                                 <Button Content="+ 新建动作块" Padding="6,2" Margin="0,0,4,0"
                                         Command="{Binding NewActionBlockCommand}" />
                                 <Button Content="🗑 删除" Padding="6,2" Margin="0,0,4,0"
@@ -887,12 +918,14 @@
                                 <Button Content="📁 文件" Padding="6,2"
                                         Command="{Binding RevealActionBlockFileCommand}" />
                             </WrapPanel>
-                            <ListBox Grid.Row="2" ItemsSource="{Binding LibraryActionBlocks}"
+                            </StackPanel>
+                            <ListBox Grid.Row="2" ItemsSource="{Binding VisibleLibraryActionBlocks}"
                                      SelectedItem="{Binding SelectedLibraryActionBlock}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Margin="0,2">
-                                            <TextBlock Text="{Binding Id}" FontFamily="Consolas" FontSize="11" />
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="12" ToolTip="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Id}" Foreground="#777" FontFamily="Consolas" FontSize="10" ToolTip="{Binding Id}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Foreground="#555" FontSize="11" TextTrimming="CharacterEllipsis"
                                                        Text="{Binding StepCount, StringFormat={}{0} 步}" />
                                         </StackPanel>
@@ -923,6 +956,8 @@
                                 <TextBox Text="{Binding SelectedLibraryActionBlock.Name, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="描述 (可选)" Margin="0,8,0,2" />
                                 <TextBox Text="{Binding SelectedLibraryActionBlock.Description, UpdateSourceTrigger=PropertyChanged}" />
+                                <CheckBox Content="配置已完成（补齐坐标、等待后勾选并保存）" Margin="0,8,0,0"
+                                          IsChecked="{Binding SelectedLibraryActionBlock.IsConfigured}" />
                             </StackPanel>
 
                             <StackPanel Grid.Row="1" Margin="0,12,0,4">
@@ -934,8 +969,8 @@
                                             Command="{Binding AddBlockStepWaitTimeCommand}" />
                                     <Button Content="+等待图像" Padding="6,2" Margin="0,0,4,0"
                                             Command="{Binding AddBlockStepWaitImageCommand}" />
-                                    <Button Content="↑" Padding="8,2" Margin="0,0,4,0"
-                                            Command="{Binding MoveBlockStepUpCommand}" />
+                                    <Button Content="+引用动作块" Padding="6,2" Margin="0,0,4,0" Command="{Binding InsertBlockReferenceCommand}" />
+                                    <Button Content="↑" Padding="8,2" Margin="0,0,4,0" Command="{Binding MoveBlockStepUpCommand}" />
                                     <Button Content="↓" Padding="8,2" Margin="0,0,4,0"
                                             Command="{Binding MoveBlockStepDownCommand}" />
                                     <Button Content="🗑" Padding="8,2"
@@ -960,6 +995,7 @@
                                     Padding="0,6,0,0" Margin="0,4,0,0"
                                     Visibility="{Binding SelectedBlockStep, Converter={StaticResource NullToVis}}">
                                 <StackPanel>
+                                    <Button Content="编辑引用动作块" Command="{Binding EditReferencedBlockCommand}" HorizontalAlignment="Left" Padding="8,4" Margin="0,0,0,6" Visibility="{Binding SelectedBlockStep.IsBlockRef, Converter={StaticResource BoolToVis}}" />
                                     <StackPanel DataContext="{Binding SelectedBlockAction}"
                                                 Visibility="{Binding Converter={StaticResource NullToVis}}">
                                         <!-- Click -->
@@ -974,6 +1010,11 @@
                                                     </Style.Triggers>
                                                 </Style>
                                             </StackPanel.Style>
+                                            <CheckBox Content="使用当前鼠标位置（忽略坐标）" IsChecked="{Binding UseCurrentMousePosition}" Margin="0,6,0,0" />
+                                            <TextBlock Text="点击次数" Margin="0,4,0,2" />
+                                            <TextBox Text="{Binding ClickCount, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBlock Text="每次点击后间隔 (ms)" Margin="0,4,0,2" />
+                                            <TextBox Text="{Binding ClickIntervalMs, UpdateSourceTrigger=PropertyChanged}" />
                                             <TextBlock Text="点击坐标 (参照空间像素)" Margin="0,0,0,2" />
                                             <Grid>
                                                 <Grid.ColumnDefinitions>

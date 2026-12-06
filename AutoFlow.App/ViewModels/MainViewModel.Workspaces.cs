@@ -55,7 +55,7 @@ public sealed partial class MainViewModel
         };
         ReloadGameCommand = new RelayCommand(ReloadSelectedGameTask, () => !IsRunning && LastCloudia.SelectedModule is not null);
         OpenGameInEditorCommand = new RelayCommand(OpenGameInEditor,
-            () => !IsRunning && LastCloudia.SelectedModule?.IsRunnable == true);
+            () => !IsRunning && LastCloudia.SelectedModule?.IsEditable == true);
     }
 
     private void LoadGameTasks()
@@ -85,10 +85,12 @@ public sealed partial class MainViewModel
     private void OpenGameInEditor()
     {
         var module = LastCloudia.SelectedModule;
-        if (IsRunning || module?.IsRunnable != true) return;
+        if (IsRunning || module?.IsEditable != true) return;
         // All potentially replaced working sets are handled before changing any page or model.
         if (!ProtectEditorWork()) return;
-        SelectedGame = "LastCloudia";
+        _skipGameEditorProtection = true;
+        try { SelectedGame = "LastCloudia"; }
+        finally { _skipGameEditorProtection = false; }
         RebuildAvailableConditions();
         _currentFilePath = null;
         _currentLinearTemplatePath = null;
@@ -128,7 +130,11 @@ public sealed partial class MainViewModel
             return true;
         var answer = _editorInteraction.ConfirmReplacement();
         if (answer == MessageBoxResult.Cancel) return false;
-        if (answer == MessageBoxResult.No) return true;
+        if (answer == MessageBoxResult.No)
+        {
+            LoadSharedLibraries();
+            return true;
+        }
         try
         {
             // Use explicit save dialogs: neither document can accidentally overwrite a preset.
@@ -147,11 +153,13 @@ public sealed partial class MainViewModel
                 if (path is null) return false;
                 _ruleService.Save(BuildRuleDocument(), path);
             }
-            foreach (var condition in LibraryConditions.ToArray())
+            foreach (var condition in AllEditableConditions.ToArray())
                 if (!TrySaveCondition(condition.Model, out _)) return false;
+            foreach (var block in LibraryActionBlocks) block.ApplyToModel();
             foreach (var block in LibraryActionBlocks.ToArray())
             {
                 block.ApplyToModel();
+                _actionBlockLibrary.ValidateStructure(block.Model, _conditionLibrary);
                 _actionBlockLibrary.Save(block.Model, SelectedGame);
             }
             CaptureEditorBaseline();
@@ -241,6 +249,9 @@ public sealed partial class MainViewModel
                     : r.Actions.Select(a => new ExpandedStep { Instruction = a, Origin = r.Name }).ToList())
                 : expander.Expand(document!, taskName);
             skillResources.ValidateSkillDependencies(taskSteps);
+            if (ruleScript is not null)
+                foreach (var rule in ruleScript.Rules.Where(r => r.UsesSharedCondition))
+                    ResourceConfiguration.ValidateCondition(conditions.Require(rule.ConditionRef!, taskName, rule.Name));
 
             ct.ThrowIfCancellationRequested();
             var transform = new CoordinateTransformService();

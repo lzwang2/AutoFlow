@@ -15,6 +15,7 @@ namespace AutoFlow.Core.Skills.LastCloudia.MultiPlayerCore;
 /// </summary>
 public sealed class MultiPlayerCoreSkill : ISkill
 {
+    public IReadOnlyList<SkillActionReference> SharedActions { get; } = [new("LastCloudia.ConfirmBattleLastResult")];
     public string Name => "LastCloudia.MultiPlayerCore";
     public string Description => "Last Cloudia 多人游戏核心流程（准备/战斗/结算/网络错误处理）";
 

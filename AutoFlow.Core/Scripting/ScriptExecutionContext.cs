@@ -29,6 +29,12 @@ public sealed class ScriptExecutionContext
 
     /// <summary>Include per-tick dispatch and skill-call boundary diagnostics.</summary>
     public bool EnableVerboseLogging { get; init; }
+    internal bool SuppressActionLogging { get; set; }
+
+    public void LogAction(string message)
+    {
+        if (!SuppressActionLogging || EnableVerboseLogging) Log(message);
+    }
 
     /// <summary>Debug: enable frame capture for debugging rule matching</summary>
     public bool EnableFrameDebug { get; init; }

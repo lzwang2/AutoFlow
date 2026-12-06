@@ -158,12 +158,9 @@ public static class LastCloudiaCommon
     }
 
     /// <summary>Shared final-result sequence currently used by the multiplayer flow.</summary>
-    public static async Task HandleBattleLastResultAsync(ScriptExecutionContext ctx, CancellationToken ct)
-    {
-        await MultiClickAsync(ctx, times: 5, intervalMs: 300, ct);
-        await Task.Delay(2000, ct);
-        await MultiClickAsync(ctx, times: 5, intervalMs: 300, ct);
-    }
+    public static Task HandleBattleLastResultAsync(ScriptExecutionContext ctx, CancellationToken ct) =>
+        (ctx.SharedResources ?? throw new InvalidOperationException("缺少共享资源快照。"))
+        .ExecuteBlockAsync("LastCloudia.ConfirmBattleLastResult", "LastCloudia", ctx, ct);
 
     /// <summary>Unknown-state recovery from the single-player AHK flow.</summary>
     public static async Task HandleUnknownSinglePlayerStateAsync(ScriptExecutionContext ctx, CancellationToken ct)

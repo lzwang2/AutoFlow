@@ -1,0 +1,16 @@
+{
+  "Id": "LastCloudia.DailyCollection.ReturnHome",
+  "Name": "回主页",
+  "IsConfigured": true,
+  "Steps": [
+    {
+      "Parameters": {
+        "PositionY": 948,
+        "PositionX": 134,
+        "IntervalToNextInstructionMs": 0,
+        "ClickCount": 1
+      },
+      "Type": "Click"
+    }
+  ]
+}

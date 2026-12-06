@@ -1,0 +1,16 @@
+{
+  "Id": "LastCloudia.DailyCollection.CollectSoul",
+  "Name": "一键回收魂力",
+  "IsConfigured": false,
+  "Steps": [
+    {
+      "Parameters": {
+        "PositionY": 0,
+        "PositionX": 0,
+        "IntervalToNextInstructionMs": 1000,
+        "ClickCount": 1
+      },
+      "Type": "Click"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "Id": "LastCloudia.DailyCollection.AfterBranch",
+  "Name": "分支动作完成后等待",
+  "IsConfigured": true,
+  "Steps": [
+    {
+      "Parameters": {
+        "IntervalToNextInstructionMs": 0,
+        "WaitTimeMilliseconds": 1000
+      },
+      "Type": "WaitTime"
+    }
+  ]
+}

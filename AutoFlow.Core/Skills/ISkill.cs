@@ -3,10 +3,14 @@ using AutoFlow.Core.Scripting;
 namespace AutoFlow.Core.Skills;
 
 /// <summary>IDs of a shared visual condition and fixed action sequence used by a skill branch.</summary>
-public sealed record SkillResourceReference(string ConditionId, string ActionBlockId);
+public sealed record SkillResourceReference(string ConditionId, string ActionBlockId, SkillActionRole ActionRole = SkillActionRole.Processing);
 
 /// <summary>Shared visual condition used directly by a skill without a fixed action block.</summary>
 public sealed record SkillConditionReference(string ConditionId);
+
+public enum SkillActionRole { Entry, Processing, Wait }
+
+public sealed record SkillActionReference(string ActionBlockId, SkillActionRole Role = SkillActionRole.Processing);
 
 /// <summary>A code-owned image or other file required before a skill can execute safely.</summary>
 public sealed record SkillFileReference(string RelativePath);
@@ -35,6 +39,11 @@ public interface ISkill
 
     /// <summary>Shared visual conditions used by skill-owned flow branches.</summary>
     IReadOnlyList<SkillConditionReference> SharedConditions => Array.Empty<SkillConditionReference>();
+
+    IReadOnlyList<SkillActionReference> SharedActions => Array.Empty<SkillActionReference>();
+
+    /// <summary>Collect all setup issues so a task with placeholders can show its missing configuration.</summary>
+    bool CollectDependencyErrors => false;
 
     /// <summary>Code-owned files validated before capture or input begins.</summary>
     IReadOnlyList<SkillFileReference> RequiredFiles => Array.Empty<SkillFileReference>();

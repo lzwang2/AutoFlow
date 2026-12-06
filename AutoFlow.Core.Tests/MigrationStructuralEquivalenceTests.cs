@@ -30,10 +30,10 @@ public class MigrationStructuralEquivalenceTests
 
     private const string Game = "LastCloudia";
 
-    // These two recovery rules were added after the migration baseline. They are validated by
+    // These recovery rules were added after the migration baseline. They are validated by
     // the preset loader and rule tests, but are excluded from the historical equivalence check.
     private static readonly HashSet<string> AddedPostMigrationRuleConditions =
-        ["LastCloudia.EventMaterialTraining", "LastCloudia.Home"];
+        ["LastCloudia.EventMaterialTraining", "LastCloudia.BackButton", "LastCloudia.Home"];
 
     /// <summary>
     /// Tuning applied to a script deliberately, after the migration, that this test must not read
@@ -206,7 +206,8 @@ public class MigrationStructuralEquivalenceTests
                 currentPath, MigrationEquivalenceChecker.ReadLegacy(legacyJson));
             var current = GameTaskScript.Load(currentFile);
             current.Rules = current.Rules
-                .Where(rule => !AddedPostMigrationRuleConditions.Contains(rule.ConditionRef ?? string.Empty))
+                .Where(rule => currentPath != "RuleTemplates/LastCloudia/Rules/MultiPlayerGame.rules.json" ||
+                    !AddedPostMigrationRuleConditions.Contains(rule.ConditionRef ?? string.Empty))
                 .ToList();
             var blocks = new AutoFlow.Core.Scripting.Actions.ActionBlockLibrary(Path.Combine(repoRoot, "RuleTemplates"));
             blocks.LoadGame(Game);

@@ -25,6 +25,7 @@ public sealed class SinglePlayerCoreSkill : ISkill
 
     public IReadOnlyList<SkillResourceReference> SharedResources => ResourceDependencies;
     public IReadOnlyList<SkillConditionReference> SharedConditions => ConditionDependencies;
+    public IReadOnlyList<SkillActionReference> SharedActions { get; } = [new("LastCloudia.ConfirmBattleLastResult")];
     public IReadOnlyList<SkillFileReference> RequiredFiles => LastCloudiaCommon.RequiredImageFiles;
 
     private readonly ISinglePlayerCoreRuntime _runtime;

@@ -66,6 +66,7 @@ public sealed class GameTaskScriptTests : IDisposable
     public void ConditionSnapshotRetainsResolvedPathAndSurvivesEditorMutation()
     {
         var image = Write("LastCloudia/Conditions/pixel.png", "fixture");
+        using (var pixel = new OpenCvSharp.Mat(2, 2, OpenCvSharp.MatType.CV_8UC3, OpenCvSharp.Scalar.White)) pixel.SaveImage(image);
         Write("LastCloudia/Conditions/pixel.condition.json", JsonConvert.SerializeObject(new VisualConditionSpec
         { Id = "LastCloudia.Pixel", TemplatePath = "pixel.png", MatchThreshold = 0.9 }));
         var library = new ConditionLibrary(_root);

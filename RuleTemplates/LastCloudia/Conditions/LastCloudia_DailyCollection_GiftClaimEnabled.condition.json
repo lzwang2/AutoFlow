@@ -1,0 +1,15 @@
+{
+  "Id": "LastCloudia.DailyCollection.GiftClaimEnabled",
+  "Name": "礼物盒一键领取（亮起）",
+  "IsConfigured": false,
+  "Description": "待补充截图和区域后勾选配置已完成并保存。",
+  "TemplatePath": "LastCloudia/images/daily_GiftClaimEnabled.png",
+  "RegionX1": 0,
+  "RegionY1": 0,
+  "RegionX2": 0,
+  "RegionY2": 0,
+  "ReferenceOuterWidth": 750,
+  "ReferenceOuterHeight": 1040,
+  "MatchThreshold": 0.85,
+  "MeanDiffThreshold": 30.0
+}

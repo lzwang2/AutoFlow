@@ -38,6 +38,7 @@ public sealed partial class MainViewModel
 
     private void CaptureEditorBaseline()
     {
+        ClearResourceFilters();
         _savedRuleFingerprints.Clear();
         foreach (var rule in Rules)
             _savedRuleFingerprints[rule] = CurrentRuleFingerprint(rule);
@@ -50,8 +51,10 @@ public sealed partial class MainViewModel
     private void CaptureLibraryBaselines()
     {
         _savedConditionFingerprints.Clear();
-        foreach (var condition in LibraryConditions)
-            _savedConditionFingerprints[condition.Id] = CurrentConditionFingerprint(condition);
+        // Opening an existing library condition is browsing, not an edit. Keep the
+        // loaded baseline even for conditions not yet added to the working set.
+        foreach (var condition in _conditionLibrary.All)
+            _savedConditionFingerprints[condition.Id] = Fingerprint(condition);
 
         _savedActionBlockFingerprints.Clear();
         foreach (var block in LibraryActionBlocks)
@@ -98,7 +101,7 @@ public sealed partial class MainViewModel
         if (Steps.Count > 0 && !string.Equals(_savedLinearFingerprint, CurrentLinearFingerprint(), StringComparison.Ordinal))
             return true;
 
-        foreach (var condition in LibraryConditions)
+        foreach (var condition in AllEditableConditions)
         {
             if (!_savedConditionFingerprints.TryGetValue(condition.Id, out var saved)
                 || !string.Equals(saved, CurrentConditionFingerprint(condition), StringComparison.Ordinal))

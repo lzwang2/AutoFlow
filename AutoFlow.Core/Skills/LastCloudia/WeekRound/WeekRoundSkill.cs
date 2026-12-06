@@ -13,6 +13,7 @@ public sealed class WeekRoundSkill : ISkill
     public string Description => "Last Cloudia 周回活动（按指定次数执行单人核心）";
     public IReadOnlyList<SkillResourceReference> SharedResources => SinglePlayerCoreSkill.ResourceDependencies;
     public IReadOnlyList<SkillConditionReference> SharedConditions => SinglePlayerCoreSkill.ConditionDependencies;
+    public IReadOnlyList<SkillActionReference> SharedActions { get; } = [new("LastCloudia.ConfirmBattleLastResult")];
     public IReadOnlyList<SkillFileReference> RequiredFiles { get; } =
         new SinglePlayerCoreSkill().RequiredFiles;
 

@@ -277,7 +277,7 @@ public sealed class TemplateIndex
                 Name = string.IsNullOrWhiteSpace(block.Name) ? block.Id : block.Name,
                 Description = block.Description ?? "",
                 Category = block.Category ?? "",
-                ItemCount = block.Steps.Count
+                ItemCount = block.EffectiveSteps().Count
             };
         }
     }

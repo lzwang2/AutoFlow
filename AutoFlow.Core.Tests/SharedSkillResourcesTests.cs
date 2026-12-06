@@ -99,16 +99,18 @@ public sealed class SharedSkillResourcesTests : IDisposable
         foreach (var branch in new MultiPlayerCoreSkill().SharedResources)
         {
             var image = Path.Combine(_root, branch.ConditionId + ".png");
-            File.WriteAllText(image, "fixture");
+            using (var pixel = new OpenCvSharp.Mat(2, 2, OpenCvSharp.MatType.CV_8UC3, OpenCvSharp.Scalar.White)) pixel.SaveImage(image);
             conditions.Save(new VisualConditionSpec { Id = branch.ConditionId, TemplatePath = image }, "LastCloudia");
             blocks.Save(new ActionBlock { Id = branch.ActionBlockId, Steps = [new ActionSpec { Type = CommandType.Click }] }, "LastCloudia");
         }
         foreach (var dependency in new MultiPlayerCoreSkill().SharedConditions)
         {
             var image = Path.Combine(_root, dependency.ConditionId + ".png");
-            File.WriteAllText(image, "fixture");
+            using (var pixel = new OpenCvSharp.Mat(2, 2, OpenCvSharp.MatType.CV_8UC3, OpenCvSharp.Scalar.White)) pixel.SaveImage(image);
             conditions.Save(new VisualConditionSpec { Id = dependency.ConditionId, TemplatePath = image }, "LastCloudia");
         }
+        foreach (var dependency in new MultiPlayerCoreSkill().SharedActions)
+            blocks.Save(new ActionBlock { Id = dependency.ActionBlockId, Steps = [new ActionSpec { Type = CommandType.Click }] }, "LastCloudia");
         SharedScriptResources Resources() => new(conditions, blocks, InstructionHandlerRegistry.CreateDefault());
         Resources().ValidateSkillDependencies(SkillCall);
         var condition = conditions.Require(conditionId, "test", "branch");

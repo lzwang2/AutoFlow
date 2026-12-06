@@ -48,7 +48,7 @@
                         <StackPanel>
                             <TextBlock Text="{Binding DisplayName}" FontSize="21" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Foreground="#475467" Margin="0,9,0,14" />
-                            <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Foreground="#344054" />
+                            <TextBlock Text="{Binding StatusText}" ToolTip="{Binding LoadDetails}" TextWrapping="Wrap" Foreground="#344054" />
                         </StackPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>

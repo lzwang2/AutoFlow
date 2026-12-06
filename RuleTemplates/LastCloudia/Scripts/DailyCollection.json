@@ -1,0 +1,93 @@
+{
+  "Schema": "autoflow/script",
+  "FormatVersion": 2,
+  "Id": "LastCloudia.DailyCollection",
+  "Name": "每日登录收菜",
+  "Metadata": {
+    "TargetWindowTitle": "Last Cloudia",
+    "Description": "七个环节顺序执行；先补齐关联条件和动作配置。",
+    "ScriptVersion": "1.0.0"
+  },
+  "OuterWidth": 750,
+  "OuterHeight": 1040,
+  "Instructions": [],
+  "Steps": [
+    {
+      "Action": {
+        "Name": "初始确认",
+        "Type": "CallSkill",
+        "Parameters": {
+          "IntervalToNextInstructionMs": 0,
+          "SkillName": "LastCloudia.DailyCollection.InitialConfirm"
+        },
+        "Notes": "初始确认"
+      }
+    },
+    {
+      "Action": {
+        "Name": "登录奖励",
+        "Type": "CallSkill",
+        "Parameters": {
+          "IntervalToNextInstructionMs": 0,
+          "SkillName": "LastCloudia.DailyCollection.LoginReward"
+        },
+        "Notes": "登录奖励"
+      }
+    },
+    {
+      "Action": {
+        "Name": "好友收取与赠送",
+        "Type": "CallSkill",
+        "Parameters": {
+          "IntervalToNextInstructionMs": 0,
+          "SkillName": "LastCloudia.DailyCollection.Friends"
+        },
+        "Notes": "好友收取与赠送"
+      }
+    },
+    {
+      "Action": {
+        "Name": "礼物盒",
+        "Type": "CallSkill",
+        "Parameters": {
+          "IntervalToNextInstructionMs": 0,
+          "SkillName": "LastCloudia.DailyCollection.GiftBox"
+        },
+        "Notes": "礼物盒"
+      }
+    },
+    {
+      "Action": {
+        "Name": "讨伐奖励",
+        "Type": "CallSkill",
+        "Parameters": {
+          "IntervalToNextInstructionMs": 0,
+          "SkillName": "LastCloudia.DailyCollection.Expedition"
+        },
+        "Notes": "讨伐奖励"
+      }
+    },
+    {
+      "Action": {
+        "Name": "魂力回收",
+        "Type": "CallSkill",
+        "Parameters": {
+          "IntervalToNextInstructionMs": 0,
+          "SkillName": "LastCloudia.DailyCollection.Soul"
+        },
+        "Notes": "魂力回收"
+      }
+    },
+    {
+      "Action": {
+        "Name": "周回结束及继续周回",
+        "Type": "CallSkill",
+        "Parameters": {
+          "IntervalToNextInstructionMs": 0,
+          "SkillName": "LastCloudia.DailyCollection.Repeat"
+        },
+        "Notes": "周回结束及继续周回"
+      }
+    }
+  ]
+}

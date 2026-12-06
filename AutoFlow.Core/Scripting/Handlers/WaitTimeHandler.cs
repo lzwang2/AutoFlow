@@ -12,7 +12,7 @@ public sealed class WaitTimeHandler : InstructionHandlerBase
     public override async Task ExecuteAsync(Instruction instruction, ScriptExecutionContext context, CancellationToken cancellationToken)
     {
         var delayMs = instruction.WaitTimeMilliseconds > 0 ? instruction.WaitTimeMilliseconds : 1000;
-        context.Log($"WaitTime: {delayMs}ms");
+        context.LogAction($"WaitTime: {delayMs}ms");
         await DelayAsync(delayMs, cancellationToken);
     }
 }

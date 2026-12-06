@@ -27,6 +27,8 @@ public sealed class LastCloudiaModuleViewModel : ObservableObject
 {
     private string _loadStatus = "尚未加载";
     private string _runStatus = "尚未运行";
+    private string _loadDetails = string.Empty;
+    public string LoadDetails { get => _loadDetails; private set => SetProperty(ref _loadDetails, value); }
 
     public LastCloudiaModuleViewModel(
         string id, string displayName, string description,
@@ -46,13 +48,17 @@ public sealed class LastCloudiaModuleViewModel : ObservableObject
     public string ScriptPath { get; }
     public RuleScript? RuleScript { get; private set; }
     public ScriptDocument? LinearScript { get; private set; }
-    public bool IsRunnable => RuleScript is not null || LinearScript is not null;
+    public bool IsEditable => RuleScript is not null || LinearScript is not null;
+    private bool _validated;
+    public bool IsRunnable => IsEditable && _validated;
     public string LoadStatus { get => _loadStatus; private set { if (SetProperty(ref _loadStatus, value)) OnPropertyChanged(nameof(StatusText)); } }
     public string RunStatus { get => _runStatus; private set { if (SetProperty(ref _runStatus, value)) OnPropertyChanged(nameof(StatusText)); } }
     public string StatusText => $"{LoadStatus} · {RunStatus}";
 
     internal void Reload(ConditionLibrary conditions, ActionBlockLibrary blocks, Action<string> log)
     {
+        _validated = false;
+        LoadDetails = string.Empty;
         try
         {
             RuleScript = null;
@@ -60,25 +66,26 @@ public sealed class LastCloudiaModuleViewModel : ObservableObject
             if (Kind == LastCloudiaTaskKind.RuleScript)
             {
                 var script = GameTaskScript.Load(ScriptPath);
-                GameTaskScript.Validate(script, conditions, blocks, AppContext.BaseDirectory);
                 RuleScript = script;
+                GameTaskScript.Validate(script, conditions, blocks, AppContext.BaseDirectory);
             }
             else
             {
                 var script = GameTaskScript.LoadLinear(ScriptPath);
-                GameTaskScript.Validate(script, conditions, blocks, AppContext.BaseDirectory);
                 LinearScript = script;
+                GameTaskScript.Validate(script, conditions, blocks, AppContext.BaseDirectory);
             }
             LoadStatus = "已加载";
+            _validated = true;
         }
         catch (Exception ex)
         {
-            RuleScript = null;
-            LinearScript = null;
-            LoadStatus = "加载失败：" + ex.Message;
-            log($"{DisplayName} {LoadStatus}");
+            LoadDetails = ex.Message;
+            LoadStatus = IsEditable ? "待补充配置，可在编辑器中打开（悬停查看详情）" : "加载失败：" + ex.Message;
+            log($"{DisplayName} {ex.Message}");
         }
         OnPropertyChanged(nameof(IsRunnable));
+        OnPropertyChanged(nameof(IsEditable));
     }
 
     internal LastCloudiaTaskSnapshot CreateSnapshot()
@@ -109,6 +116,11 @@ public sealed class LastCloudiaViewModel : ObservableObject
         Modules = new ObservableCollection<LastCloudiaModuleViewModel>
         {
             new(
+                "LastCloudia.DailyCollection", "每日登录收菜",
+                "依次处理登录奖励、好友、礼物盒、讨伐、魂力及周回；首次使用需补齐条件和动作。",
+                LastCloudiaTaskKind.LinearScript,
+                Path.Combine(TemplateLayout.DirectoryFor(root, "LastCloudia", TemplateKind.LinearScript), "DailyCollection.json")),
+            new(
                 "LastCloudia.MultiPlayerGame", "多人游戏",
                 "自动选房、刷新列表、准备、战斗及结算，按预置规则完整执行。",
                 LastCloudiaTaskKind.RuleScript,
@@ -119,7 +131,7 @@ public sealed class LastCloudiaViewModel : ObservableObject
                 LastCloudiaTaskKind.LinearScript,
                 Path.Combine(TemplateLayout.DirectoryFor(root, "LastCloudia", TemplateKind.LinearScript), "WeekRound.json"))
         };
-        _selectedModule = Modules[0];
+        _selectedModule = Modules.First(m => m.Id == "LastCloudia.MultiPlayerGame");
     }
 
     public ObservableCollection<LastCloudiaModuleViewModel> Modules { get; }

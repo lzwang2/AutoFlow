@@ -16,6 +16,7 @@ namespace AutoFlow.App.ViewModels;
 public sealed class ActionBlockViewModel : ObservableObject
 {
     private readonly ActionBlock _model;
+    private bool _composed;
 
     public ActionBlockViewModel(
         ActionBlock model,
@@ -23,13 +24,11 @@ public sealed class ActionBlockViewModel : ObservableObject
         Func<string, ActionBlock?>? lookupBlock = null)
     {
         _model = model;
-        Steps = new ObservableCollection<StepViewModel>(
-            model.Steps.Select(spec => StepViewModel.ForAction(
-                ActionSpecMapper.ToInstruction(spec),
-                lookupCondition,
-                lookupBlock,
-                ReadConditionRef(spec))));
-
+        _composed = model.ComposedSteps is { Count: > 0 };
+        Steps = new ObservableCollection<StepViewModel>(model.EffectiveSteps().Select(step =>
+            step.BlockRef is { } reference
+                ? StepViewModel.ForBlock(reference.BlockId, reference.Alias, lookupCondition, lookupBlock)
+                : StepViewModel.ForAction(ActionSpecMapper.ToInstruction(step.Action!), lookupCondition, lookupBlock, ReadConditionRef(step.Action!))));
         Steps.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(StepCount));
@@ -38,6 +37,11 @@ public sealed class ActionBlockViewModel : ObservableObject
     }
 
     public ActionBlock Model => _model;
+    public bool IsConfigured
+    {
+        get => _model.IsConfigured;
+        set { _model.IsConfigured = value; OnPropertyChanged(); }
+    }
 
     /// <summary>
     /// Id is read-only, for the same reason a condition's is: renaming it would break every step
@@ -48,7 +52,7 @@ public sealed class ActionBlockViewModel : ObservableObject
     public string Name
     {
         get => _model.Name;
-        set { _model.Name = value; OnPropertyChanged(); OnPropertyChanged(nameof(DisplayText)); }
+        set { _model.Name = value; OnPropertyChanged(); OnPropertyChanged(nameof(DisplayText)); OnPropertyChanged(nameof(DisplayName)); }
     }
 
     public string? Description
@@ -57,10 +61,11 @@ public sealed class ActionBlockViewModel : ObservableObject
         set { _model.Description = value; OnPropertyChanged(); }
     }
 
-    /// <summary>The editable step list. Block references are not offered: blocks are flat.</summary>
+    /// <summary>Ordered atoms and references; references remain references on save.</summary>
     public ObservableCollection<StepViewModel> Steps { get; }
 
     public int StepCount => Steps.Count;
+    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Id : Name;
 
     public string DisplayText => string.IsNullOrWhiteSpace(Name)
         ? $"{Id} ({StepCount} 步)"
@@ -75,36 +80,14 @@ public sealed class ActionBlockViewModel : ObservableObject
     /// </summary>
     public void ApplyToModel()
     {
-        _model.Steps.Clear();
-        var refs = new List<string>();
-
-        foreach (var step in Steps)
-        {
-            if (step.Action is null)
-                continue; // a block ref inside a block; not offered by the editor
-
-            var spec = ActionSpecMapper.ToActionSpec(step.Action.Model);
-
-            if (step.ConditionRef is { } conditionRef)
-            {
-                spec.Parameters[ActionSpecMapper.ConditionRefKey] = conditionRef;
-
-                // The condition owns the image and thresholds, so the inline copies are dropped
-                // rather than written alongside it — two sources of truth for one check.
-                spec.Parameters.Remove(nameof(Core.Scripting.Instructions.Instruction.TemplatePath));
-                spec.Parameters.Remove(nameof(Core.Scripting.Instructions.Instruction.MatchThreshold));
-                spec.Parameters.Remove(nameof(Core.Scripting.Instructions.Instruction.MeanDiffThreshold));
-
-                if (!refs.Contains(conditionRef, StringComparer.OrdinalIgnoreCase))
-                    refs.Add(conditionRef);
-            }
-
-            _model.Steps.Add(spec);
-        }
-
-        _model.ConditionRefs = refs;
+        var steps = Steps.Select(step => step.ToScriptStep()).ToList();
+        _composed |= steps.Any(step => step.BlockRef is not null);
+        _model.Steps = _composed ? [] : steps.Select(step => step.Action!).ToList();
+        _model.ComposedSteps = _composed ? steps : [];
+        _model.ConditionRefs = steps.Where(step => step.Action is not null)
+            .Select(step => ReadConditionRef(step.Action!)).Where(id => id is not null)
+            .Select(id => id!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
-
     private static string? ReadConditionRef(ActionSpec spec)
         => spec.Parameters.TryGetValue(ActionSpecMapper.ConditionRefKey, out var raw)
             ? raw?.ToString()

@@ -208,7 +208,10 @@ public sealed class RuleLoopInterpreter
                 $"{label} 引用了条件 '{rule.ConditionRef}'，但未提供条件库。");
         }
 
-        return _conditions.Require(rule.ConditionRef!, scriptName, label);
+        var condition = _conditions.Require(rule.ConditionRef!, scriptName, label);
+        if (!condition.IsConfigured)
+            throw new InvalidOperationException($"条件待配置：{condition.Name} ({condition.Id})");
+        return condition;
     }
 
     /// <summary>

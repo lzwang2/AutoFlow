@@ -143,6 +143,9 @@ public class ActionBlockLibraryTests : IDisposable
         var block = SampleBlock();
         block.ConditionRefs.Add("TestGame.Present");
         block.ConditionRefs.Add("TestGame.Absent");
+        foreach (var id in block.ConditionRefs)
+            block.Steps.Add(new ActionSpec { Type = CommandType.WaitImage,
+                Parameters = new() { ["ConditionRef"] = id } });
 
         var missing = new ActionBlockLibrary(_root).ValidateConditionRefs(block, conditions);
 

@@ -148,57 +148,34 @@ public sealed class ActionBlockLibrary
         ArgumentNullException.ThrowIfNull(block);
         ArgumentNullException.ThrowIfNull(conditions);
 
-        var missing = new List<string>();
-        foreach (var conditionId in block.ConditionRefs)
-        {
-            if (!conditions.TryGet(conditionId, out _))
-                missing.Add(conditionId);
-        }
-        return missing;
+        var graph = ActionBlockGraph.Discover([block.Id], id => id.Equals(block.Id, StringComparison.OrdinalIgnoreCase) ? block : Require(id, block.Id));
+        return graph.Conditions.Where(id => !conditions.TryGet(id, out _)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
-    /// <summary>
-    /// Expands a mixed list of inline actions and block references into a flat instruction
-    /// sequence for execution.
-    ///
-    /// Nested block references are rejected rather than followed: blocks are flat sequences
-    /// in this round, and allowing nesting without cycle detection would risk infinite
-    /// expansion.
-    /// </summary>
+    public void ValidateStructure(ActionBlock block, ConditionLibrary? conditions = null)
+    {
+        var atoms = ActionBlockGraph.Expand([ScriptStep.FromBlock(block.Id)],
+            id => id.Equals(block.Id, StringComparison.OrdinalIgnoreCase) ? block : Require(id, block.Id), block.Id, false);
+        foreach (var atom in atoms)
+        {
+            ActionSpecMapper.ToInstruction(atom.Action);
+            if (conditions is not null && atom.Action.Parameters.TryGetValue(ActionSpecMapper.ConditionRefKey, out var value) &&
+                !string.IsNullOrWhiteSpace(value?.ToString())) conditions.Require(value.ToString()!, block.Id, atom.Origin);
+        }
+    }
+
     public List<Instruction> Expand(IEnumerable<object> steps, string referencingContext)
     {
-        ArgumentNullException.ThrowIfNull(steps);
-
-        var result = new List<Instruction>();
-
-        foreach (var step in steps)
+        var composed = steps.Select(step => step switch
         {
-            switch (step)
-            {
-                case Instruction instruction:
-                    result.Add(instruction);
-                    break;
-
-                case ActionSpec spec:
-                    result.Add(ActionSpecMapper.ToInstruction(spec));
-                    break;
-
-                case ActionBlockRef reference:
-                    var block = Require(reference.BlockId, referencingContext);
-                    foreach (var blockStep in block.Steps)
-                        result.Add(ActionSpecMapper.ToInstruction(blockStep));
-                    break;
-
-                default:
-                    throw new ActionBlockResolutionException(
-                        $"{referencingContext} 含无法识别的步骤类型 {step?.GetType().Name ?? "null"}。" +
-                        $"步骤必须是 Instruction、ActionSpec 或 ActionBlockRef。");
-            }
-        }
-
-        return result;
+            Instruction instruction => ScriptStep.FromAction(ActionSpecMapper.ToActionSpec(instruction)),
+            ActionSpec action => ScriptStep.FromAction(action),
+            ActionBlockRef reference => ScriptStep.FromBlock(reference.BlockId, reference.Alias),
+            _ => throw new ActionBlockResolutionException($"{referencingContext} 含无法识别的步骤类型 {step?.GetType().Name}")
+        }).ToArray();
+        return ActionBlockGraph.Expand(composed, id => Require(id, referencingContext), referencingContext)
+            .Select(atom => ActionSpecMapper.ToInstruction(atom.Action)).ToList();
     }
-
     /// <summary>Writes a block to &lt;TemplateRoot&gt;/&lt;Game&gt;/Actions/ and returns the path.</summary>
     public string Save(ActionBlock block, string game)
     {
@@ -206,6 +183,7 @@ public sealed class ActionBlockLibrary
         if (string.IsNullOrWhiteSpace(block.Id))
             throw new ArgumentException("动作块必须有 Id 才能保存。", nameof(block));
 
+        if (block.ComposedSteps is { Count: > 0 }) ValidateStructure(block);
         var directory = DirectoryFor(_templateRoot, game);
         Directory.CreateDirectory(directory);
 

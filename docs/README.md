@@ -17,6 +17,10 @@
 
 | 文档 | 用途 | 状态 |
 |---|---|---|
+| [编辑器关联资源筛选](features/related-resources/Spec.md) | 条件与动作的关联筛选、展示顺序、清除筛选及编辑保护 | 已实现，自动化与布局验证通过，体验待验收 |
+| [图像条件原始截图查看](features/condition-image-preview/Spec.md) | 原始图片查看、缩放、路径与区域信息 | 已实现，Debug 构建通过，界面待验收 |
+| [每日登录收菜流程设计](features/daily-collection/Spec.md) | 七个顺序环节、循环与串行动作、退出条件及 App 编辑要求 | 已实现，参数待补充、实机待验收 |
+| [每日登录收菜实施计划](features/daily-collection/Plan.md) | 技能与资源拆分、配置编辑、实施阶段及验收清单 | 阶段 1～4 完成，自动化通过，实机待验收 |
 | [游戏专用界面规范](features/game-workspaces/Spec.md) | 左侧导航、Last Cloudia 完整功能入口、运行与编辑器衔接 | 已实现，基础验证通过，实机待验收 |
 | [游戏专用界面实施计划](features/game-workspaces/Plan.md) | 分阶段改造及验证 | 阶段 1–5 已实现，阶段 6 实机待验收 |
 | [Last Cloudia 周回活动迁移规范](features/week-round/Spec.md) | `WeekRound.ahk`、单人核心、共享条件/动作和四次有限调用语义 | 已实现，实机待验收 |
@@ -27,10 +31,16 @@
 | 文档 | 用途 | 状态说明 |
 |---|---|---|
 | [技能系统架构决策](architecture/Skills_Architecture_Decision.md) | 规则脚本与 C# 技能的职责划分 | 保留原文；包含历史规划，不能据此认定全部已实现 |
-| [脚本复用规范](features/script-reuse/Script_Reuse_Spec.md) | 共享条件、动作和脚本模型 | 保留原有版本及状态，尚未逐项核对实现 |
-| [脚本复用实施计划](features/script-reuse/Script_Reuse_Plan.md) | 脚本复用改造的阶段安排 | 历史计划，尚未逐项核对完成情况 |
+| [脚本复用规范](features/script-reuse/Script_Reuse_Spec.md) | 共享条件、动作和脚本模型 | 既有章节保留原状态；动作块组合引用已实现，主页坐标已统一 |
+| [脚本复用实施计划](features/script-reuse/Script_Reuse_Plan.md) | 脚本复用改造的阶段安排 | 既有计划保留原记录；组合引用已实现，自动化通过，实机待验收 |
 
 ## 测试与历史资料
+
+- [动作块组合引用验证](testing/ActionBlockComposition_Validation.md)：组合编辑、主页复用迁移、Release 配置冲突和测试结果。
+
+- [关联资源筛选验证](testing/RelatedResources_Validation.md)：筛选使用方式、自动化与界面验证记录。
+
+- [每日登录收菜配置与验证](testing/DailyCollection_Validation.md)：配置操作步骤、自动化结果和实机验收清单。
 
 - [游戏专用界面首版验证记录](testing/GameWorkspaces_Validation.md)：测试结果、布局预览与实机待验收项。
 

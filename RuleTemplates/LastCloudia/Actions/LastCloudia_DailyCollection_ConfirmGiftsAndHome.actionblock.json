@@ -1,0 +1,25 @@
+{
+  "Id": "LastCloudia.DailyCollection.ConfirmGiftsAndHome",
+  "Name": "确认礼物并回主页",
+  "IsConfigured": false,
+  "Steps": [],
+  "ComposedSteps": [
+    {
+      "Action": {
+        "Parameters": {
+          "PositionY": 0,
+          "PositionX": 0,
+          "IntervalToNextInstructionMs": 1000,
+          "ClickCount": 1
+        },
+        "Type": "Click",
+        "Notes": "点击领取确认 CLOSE"
+      }
+    },
+    {
+      "BlockRef": {
+        "BlockId": "LastCloudia.DailyCollection.ReturnHome"
+      }
+    }
+  ]
+}

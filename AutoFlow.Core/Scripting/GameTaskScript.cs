@@ -95,10 +95,5 @@ public static class GameTaskScript
             .ValidateSkillDependencies(steps, appDirectory);
     }
 
-    private static void CheckImage(VisualConditionSpec condition)
-    {
-        if (string.IsNullOrWhiteSpace(condition.EffectiveTemplatePath) || !File.Exists(condition.EffectiveTemplatePath))
-            throw new FileNotFoundException($"条件 {condition.Id} 的图片缺失: {condition.EffectiveTemplatePath}");
-    }
-
+    private static void CheckImage(VisualConditionSpec condition) => ResourceConfiguration.ValidateCondition(condition);
 }

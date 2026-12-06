@@ -1,0 +1,15 @@
+{
+  "Id": "LastCloudia.DailyCollection.ExpeditionConfirmClose",
+  "Name": "讨伐领取确认 close",
+  "IsConfigured": false,
+  "Description": "待补充截图和区域后勾选配置已完成并保存。",
+  "TemplatePath": "LastCloudia/images/daily_ExpeditionConfirmClose.png",
+  "RegionX1": 0,
+  "RegionY1": 0,
+  "RegionX2": 0,
+  "RegionY2": 0,
+  "ReferenceOuterWidth": 750,
+  "ReferenceOuterHeight": 1040,
+  "MatchThreshold": 0.85,
+  "MeanDiffThreshold": 30.0
+}

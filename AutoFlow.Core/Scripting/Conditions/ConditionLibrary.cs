@@ -104,7 +104,7 @@ public sealed class ConditionLibrary
             // The editor saves conditions back to disk, so overwriting the authored value here
             // would rewrite every relative path as an absolute one on first save.
             var resolved = TemplatePathResolver.Resolve(condition.TemplatePath, directory, _templateRoot);
-            if (resolved is null && !string.IsNullOrWhiteSpace(condition.TemplatePath))
+            if (resolved is null && condition.IsConfigured && !string.IsNullOrWhiteSpace(condition.TemplatePath))
             {
                 warnings.Add(
                     $"条件 '{condition.Id}' 的图片无法定位: {condition.TemplatePath}。" +

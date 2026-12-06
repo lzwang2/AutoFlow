@@ -22,6 +22,11 @@ public sealed class ConditionViewModel : ObservableObject
     }
 
     public VisualConditionSpec Model => _model;
+    public bool IsConfigured
+    {
+        get => _model.IsConfigured;
+        set { _model.IsConfigured = value; OnPropertyChanged(); }
+    }
 
     /// <summary>
     /// Id is intentionally read-only here. Renaming it would silently break every rule
@@ -32,7 +37,7 @@ public sealed class ConditionViewModel : ObservableObject
     public string Name
     {
         get => _model.Name;
-        set { _model.Name = value; OnPropertyChanged(); OnPropertyChanged(nameof(DisplayText)); }
+        set { _model.Name = value; OnPropertyChanged(); OnPropertyChanged(nameof(DisplayText)); OnPropertyChanged(nameof(DisplayName)); }
     }
 
     public string? Description
@@ -120,6 +125,7 @@ public sealed class ConditionViewModel : ObservableObject
 
     /// <summary>Label for the condition picker: Id is the reference, Name is for humans.</summary>
     public string DisplayText => string.IsNullOrWhiteSpace(Name) ? Id : $"{Id} — {Name}";
+    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Id : Name;
 
     private void RegionChanged()
     {
@@ -130,6 +136,7 @@ public sealed class ConditionViewModel : ObservableObject
     public void RefreshAll()
     {
         OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(DisplayName));
         OnPropertyChanged(nameof(Description));
         OnPropertyChanged(nameof(TemplatePath));
         OnPropertyChanged(nameof(MatchThreshold));

@@ -1,0 +1,16 @@
+{
+  "Id": "LastCloudia.DailyCollection.EnterLoginReward",
+  "Name": "进入登录奖励",
+  "IsConfigured": false,
+  "Steps": [
+    {
+      "Parameters": {
+        "PositionY": 0,
+        "PositionX": 0,
+        "IntervalToNextInstructionMs": 2000,
+        "ClickCount": 1
+      },
+      "Type": "Click"
+    }
+  ]
+}

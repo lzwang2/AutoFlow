@@ -9,6 +9,7 @@ namespace AutoFlow.Core.Scripting.Actions;
 /// </summary>
 public sealed class ActionBlock
 {
+    public bool IsConfigured { get; set; } = true;
     public string Id { get; set; } = string.Empty;
 
     public string Name { get; set; } = string.Empty;
@@ -16,6 +17,18 @@ public sealed class ActionBlock
     public string? Description { get; set; }
 
     public List<ActionSpec> Steps { get; set; } = new();
+    public List<ScriptStep> ComposedSteps { get; set; } = new();
+
+    public IReadOnlyList<ScriptStep> EffectiveSteps()
+    {
+        if (ComposedSteps is { Count: > 0 })
+        {
+            if (Steps is { Count: > 0 })
+                throw new ActionBlockResolutionException($"动作块 {Id} 同时包含 Steps 和 ComposedSteps。");
+            return ComposedSteps;
+        }
+        return (Steps ?? []).Select(ScriptStep.FromAction).ToArray();
+    }
 
     /// <summary>
     /// Ids of the visual conditions this block depends on — Ids, never copies of the

@@ -1,0 +1,31 @@
+{
+  "Id": "LastCloudia.ConfirmBattleLastResult",
+  "Name": "最后结算连点",
+  "Steps": [
+    {
+      "Parameters": {
+        "ClickIntervalMs": 300,
+        "ClickCount": 5,
+        "IntervalToNextInstructionMs": 0,
+        "UseCurrentMousePosition": true
+      },
+      "Type": "Click"
+    },
+    {
+      "Parameters": {
+        "IntervalToNextInstructionMs": 0,
+        "WaitTimeMilliseconds": 2000
+      },
+      "Type": "WaitTime"
+    },
+    {
+      "Parameters": {
+        "ClickIntervalMs": 300,
+        "ClickCount": 5,
+        "IntervalToNextInstructionMs": 0,
+        "UseCurrentMousePosition": true
+      },
+      "Type": "Click"
+    }
+  ]
+}

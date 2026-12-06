@@ -158,7 +158,7 @@ public sealed class StepViewModel : ObservableObject, IConditionConsumer
 
                 var label = !string.IsNullOrWhiteSpace(_alias) ? _alias! : block.Name;
                 if (string.IsNullOrWhiteSpace(label)) label = block.Id;
-                return $"{label} ({block.Steps.Count} 步)";
+                return $"{label} [{block.Id}]";
             }
 
             return _conditionRef is null

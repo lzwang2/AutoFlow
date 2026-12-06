@@ -8,6 +8,8 @@ public sealed class InstructionSequenceExecutor(InstructionHandlerRegistry handl
     public async Task ExecuteStepAsync(ExpandedStep step, ScriptExecutionContext context, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        ResourceConfiguration.ValidateAction(step.Instruction, step.Origin);
+        if (step.Condition is not null) ResourceConfiguration.ValidateCondition(step.Condition);
         var handler = handlers.GetHandler(step.Instruction.CommandType)
             ?? throw new InvalidOperationException($"没有注册 {step.Instruction.CommandType} 的处理器（{step.Origin}）");
         var previousCondition = context.CurrentCondition;

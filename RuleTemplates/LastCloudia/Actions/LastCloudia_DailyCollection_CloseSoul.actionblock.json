@@ -1,0 +1,16 @@
+{
+  "Id": "LastCloudia.DailyCollection.CloseSoul",
+  "Name": "关闭魂力窗口",
+  "IsConfigured": false,
+  "Steps": [
+    {
+      "Parameters": {
+        "PositionY": 0,
+        "PositionX": 0,
+        "IntervalToNextInstructionMs": 1000,
+        "ClickCount": 1
+      },
+      "Type": "Click"
+    }
+  ]
+}

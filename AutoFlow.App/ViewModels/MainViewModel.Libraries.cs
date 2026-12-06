@@ -8,6 +8,7 @@ using AutoFlow.Core.Scripting;
 using AutoFlow.Core.Scripting.Actions;
 using AutoFlow.Core.Scripting.Conditions;
 using AutoFlow.Core.Scripting.Instructions;
+using AutoFlow.Core.Skills;
 using Newtonsoft.Json;
 
 namespace AutoFlow.App.ViewModels;
@@ -120,10 +121,38 @@ public sealed partial class MainViewModel
     public RelayCommand DeleteConditionCommand { get; private set; } = null!;
     public RelayCommand SaveConditionCommand { get; private set; } = null!;
     public RelayCommand RevealConditionFileCommand { get; private set; } = null!;
+    public RelayCommand ViewConditionImageCommand { get; private set; } = null!;
+    public RelayCommand EditSkillConditionsCommand { get; private set; } = null!;
+    public RelayCommand EditSkillActionsCommand { get; private set; } = null!;
+
+    private ISkill? SelectedSkill => SelectedStep?.Action?.Model is { CommandType: CommandType.CallSkill, SkillName: { } name }
+        ? SkillRegistry.Instance.GetSkill(name) : null;
+
     public RelayCommand UseWindowAsConditionReferenceCommand { get; private set; } = null!;
 
     private bool CanQuickRecaptureRegion =>
         IsCapturing && !IsRunning && SelectedLibraryCondition?.Model.HasRegion == true;
+
+    private void ViewConditionImage()
+    {
+        if (SelectedLibraryCondition is not { } selected) return;
+        try
+        {
+            var path = selected.Model.EffectiveTemplatePath;
+            if (string.IsNullOrWhiteSpace(path))
+                throw new InvalidOperationException("当前条件没有配置截图路径。");
+            if (!Path.IsPathRooted(path)) path = Path.Combine(TemplatePathResolver.TemplateRoot, path);
+            new ConditionImageWindow(selected.Model, Path.GetFullPath(path))
+            {
+                Owner = Application.Current?.MainWindow
+            }.Show();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"无法查看原始截图：\n{ex.Message}", "查看原始截图",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
 
     /// <summary>Captures the currently selected condition's stored region without mouse selection.</summary>
     private void QuickRecaptureRegion()
@@ -200,6 +229,8 @@ public sealed partial class MainViewModel
 
     private void InitializeLibraryCommands()
     {
+        InitializeResourceViews();
+        InitializeBlockCompositionCommands();
         NewConditionCommand = new RelayCommand(NewCondition);
         ImportConditionCommand = new RelayCommand(ImportConditions);
         CopyConditionCommand = new RelayCommand(CopyCondition, () => SelectedLibraryCondition != null);
@@ -208,6 +239,10 @@ public sealed partial class MainViewModel
         SaveConditionCommand = new RelayCommand(SaveLibraryCondition, () => SelectedLibraryCondition != null);
         RevealConditionFileCommand = new RelayCommand(
             RevealConditionFile, () => SelectedLibraryCondition != null);
+        ViewConditionImageCommand = new RelayCommand(
+            ViewConditionImage, () => SelectedLibraryCondition != null);
+        EditSkillConditionsCommand = new RelayCommand(() => EditSkillResources(true), () => SelectedSkill is not null && !IsRunning);
+        EditSkillActionsCommand = new RelayCommand(() => EditSkillResources(false), () => SelectedSkill is not null && !IsRunning);
         UseWindowAsConditionReferenceCommand = new RelayCommand(
             UseWindowAsConditionReference, () => SelectedLibraryCondition != null);
 
@@ -242,41 +277,26 @@ public sealed partial class MainViewModel
     {
         var previousConditionId = SelectedLibraryCondition?.Id;
         var previousBlockId = SelectedLibraryActionBlock?.Id;
-
-        // Only the conditions already in the working set are rebuilt, and only those that still
-        // exist in the reloaded library. Re-adding everything here is what made the tab unusable:
-        // the working set is the user's choice, and a library reload must not undo it.
-        var openIds = LibraryConditions.Select(c => c.Id).ToList();
-        LibraryConditions.Clear();
-        foreach (var id in openIds)
+        var openIds = LibraryConditions.Select(c => c.Id).ToArray();
+        _rebuildingResourceViews = true;
+        try
         {
-            if (_conditionLibrary.TryGet(id, out var reloaded) && reloaded is not null)
-            {
-                LibraryConditions.Add(new ConditionViewModel(reloaded));
-            }
+            _relatedConditionEditors.Clear();
+            _conditionResourceFilter = null;
+            _actionResourceFilter = null;
+            LibraryConditions.Clear();
+            foreach (var id in openIds)
+                if (LookupCondition(id) is { } condition) LibraryConditions.Add(new ConditionViewModel(condition));
+            LibraryActionBlocks.Clear();
+            foreach (var block in _actionBlockLibrary.All.OrderBy(b => b.Id, StringComparer.Ordinal))
+                LibraryActionBlocks.Add(new ActionBlockViewModel(block, LookupCondition, LookupActionBlock));
         }
-
-        LibraryActionBlocks.Clear();
-        foreach (var block in _actionBlockLibrary.All.OrderBy(b => b.Id, StringComparer.Ordinal))
-        {
-            LibraryActionBlocks.Add(new ActionBlockViewModel(block, LookupCondition));
-        }
-
-        SelectedLibraryCondition = previousConditionId is null
-            ? LibraryConditions.FirstOrDefault()
-            : LibraryConditions.FirstOrDefault(
-                  c => string.Equals(c.Id, previousConditionId, StringComparison.OrdinalIgnoreCase))
-              ?? LibraryConditions.FirstOrDefault();
-
-        OnPropertyChanged(nameof(ConditionWorkingSetSummary));
-
-        SelectedLibraryActionBlock = previousBlockId is null
-            ? LibraryActionBlocks.FirstOrDefault()
-            : LibraryActionBlocks.FirstOrDefault(
-                  b => string.Equals(b.Id, previousBlockId, StringComparison.OrdinalIgnoreCase))
-              ?? LibraryActionBlocks.FirstOrDefault();
+        finally { _rebuildingResourceViews = false; }
+        SelectedLibraryCondition = LibraryConditions.FirstOrDefault(c => c.Id == previousConditionId);
+        SelectedLibraryActionBlock = LibraryActionBlocks.FirstOrDefault(b => b.Id == previousBlockId);
+        RefreshConditionResourceView();
+        RefreshActionResourceView();
     }
-
     /// <summary>
     /// Suggests the image file name for a condition, so a re-capture overwrites the condition's
     /// own image instead of silently creating a second file the condition does not point at.
@@ -288,6 +308,7 @@ public sealed partial class MainViewModel
 
     private void NewCondition()
     {
+        ClearConditionResourceFilter();
         var id = TextPromptDialog.Show(
             "新建图像条件",
             "条件 Id:",
@@ -338,6 +359,7 @@ public sealed partial class MainViewModel
     {
         get
         {
+            if (IsConditionResourceFiltered) return ConditionResourceMessage;
             var total = _conditionLibrary.All.Count;
             return LibraryConditions.Count == 0
                 ? $"编辑列表为空。库中共 {total} 个条件，用「导入已有条件」挑要改的，或「新建条件」。"
@@ -351,6 +373,7 @@ public sealed partial class MainViewModel
     /// </summary>
     private void ImportConditions()
     {
+        ClearConditionResourceFilter();
         var openIds = LibraryConditions.Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var candidates = _conditionLibrary.All
@@ -388,7 +411,7 @@ public sealed partial class MainViewModel
             if (!_conditionLibrary.TryGet(id, out var condition) || condition is null)
                 continue;
 
-            var vm = new ConditionViewModel(condition);
+            var vm = _relatedConditionEditors.GetValueOrDefault(condition.Id) ?? new ConditionViewModel(condition);
             LibraryConditions.Add(vm);
             last = vm;
         }
@@ -405,6 +428,7 @@ public sealed partial class MainViewModel
     private void CopyCondition()
     {
         if (SelectedLibraryCondition is not { } source) return;
+        ClearConditionResourceFilter();
 
         var id = TextPromptDialog.Show(
             "复制条件", "新条件 Id:", $"{source.Id}_copy",
@@ -464,17 +488,12 @@ public sealed partial class MainViewModel
     private void CloseCondition()
     {
         if (SelectedLibraryCondition is not { } condition) return;
-
-        var index = LibraryConditions.IndexOf(condition);
+        _relatedConditionEditors[condition.Id] = condition;
+        ClearConditionResourceFilter();
         LibraryConditions.Remove(condition);
-        SelectedLibraryCondition = LibraryConditions.Count == 0
-            ? null
-            : LibraryConditions[Math.Clamp(index, 0, LibraryConditions.Count - 1)];
-
-        OnPropertyChanged(nameof(ConditionWorkingSetSummary));
+        RefreshConditionResourceView();
         Log($"已从编辑列表移出条件 '{condition.Id}'（文件未改动）");
     }
-
     /// <summary>
     /// An image name derived from the copy's own Id, so re-framing a copy writes a new png
     /// instead of overwriting the one the source condition points at.
@@ -517,9 +536,11 @@ public sealed partial class MainViewModel
             return;
         }
 
+        _relatedConditionEditors.Remove(condition.Id);
         LibraryConditions.Remove(condition);
         RemoveConditionBaseline(condition.Id);
-        SelectedLibraryCondition = LibraryConditions.FirstOrDefault();
+        RefreshCompositionFilters();
+        RefreshConditionResourceView();
         RebuildAvailableConditions();
         RefreshConditionDependentViews();
         OnPropertyChanged(nameof(ConditionWorkingSetSummary));
@@ -568,6 +589,7 @@ public sealed partial class MainViewModel
 
     private void NewActionBlock()
     {
+        ClearActionResourceFilter();
         var id = TextPromptDialog.Show(
             "新建动作块",
             "动作块 Id:",
@@ -603,7 +625,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var vm = new ActionBlockViewModel(block, LookupCondition);
+        var vm = new ActionBlockViewModel(block, LookupCondition, LookupActionBlock);
         LibraryActionBlocks.Add(vm);
         SelectedLibraryActionBlock = vm;
         RebuildAvailableActionBlocks();
@@ -641,7 +663,8 @@ public sealed partial class MainViewModel
 
         LibraryActionBlocks.Remove(block);
         RemoveActionBlockBaseline(block.Id);
-        SelectedLibraryActionBlock = LibraryActionBlocks.FirstOrDefault();
+        RefreshCompositionFilters();
+        RefreshActionResourceView();
         RebuildAvailableActionBlocks();
 
         foreach (var step in Steps)
@@ -660,7 +683,8 @@ public sealed partial class MainViewModel
         {
             // ApplyToModel rewrites Steps and ConditionRefs from the edited list, so the block's
             // declared condition dependencies stay in step with the steps that actually use them.
-            block.ApplyToModel();
+            foreach (var editor in LibraryActionBlocks) editor.ApplyToModel();
+            _actionBlockLibrary.ValidateStructure(block.Model, _conditionLibrary);
             var path = _actionBlockLibrary.Save(block.Model, SelectedGame);
 
             var missing = _actionBlockLibrary.ValidateConditionRefs(block.Model, _conditionLibrary);
@@ -670,6 +694,7 @@ public sealed partial class MainViewModel
             }
 
             RebuildAvailableActionBlocks();
+            RefreshCompositionFilters();
             MarkActionBlockClean(block);
             foreach (var step in Steps)
             {
@@ -711,6 +736,7 @@ public sealed partial class MainViewModel
 
         var index = block.Steps.IndexOf(step);
         block.Steps.Remove(step);
+        RefreshCompositionFilters();
         SelectedBlockStep = block.Steps.Count == 0
             ? null
             : block.Steps[Math.Clamp(index, 0, block.Steps.Count - 1)];

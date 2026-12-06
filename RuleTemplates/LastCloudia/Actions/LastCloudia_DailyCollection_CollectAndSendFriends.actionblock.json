@@ -1,0 +1,61 @@
+{
+  "Id": "LastCloudia.DailyCollection.CollectAndSendFriends",
+  "Name": "好友领取与赠送",
+  "IsConfigured": false,
+  "Steps": [],
+  "ComposedSteps": [
+    {
+      "Action": {
+        "Parameters": {
+          "PositionY": 0,
+          "PositionX": 0,
+          "IntervalToNextInstructionMs": 1000,
+          "ClickCount": 1
+        },
+        "Type": "Click",
+        "Notes": "点击礼物"
+      }
+    },
+    {
+      "Action": {
+        "Parameters": {
+          "PositionY": 0,
+          "PositionX": 0,
+          "IntervalToNextInstructionMs": 5000,
+          "ClickCount": 1
+        },
+        "Type": "Click",
+        "Notes": "点击一键领取"
+      }
+    },
+    {
+      "Action": {
+        "Parameters": {
+          "PositionY": 0,
+          "PositionX": 0,
+          "IntervalToNextInstructionMs": 1000,
+          "ClickCount": 1
+        },
+        "Type": "Click",
+        "Notes": "点击赠送"
+      }
+    },
+    {
+      "Action": {
+        "Parameters": {
+          "PositionY": 0,
+          "PositionX": 0,
+          "IntervalToNextInstructionMs": 1000,
+          "ClickCount": 1
+        },
+        "Type": "Click",
+        "Notes": "点击一键送出"
+      }
+    },
+    {
+      "BlockRef": {
+        "BlockId": "LastCloudia.DailyCollection.ReturnHome"
+      }
+    }
+  ]
+}

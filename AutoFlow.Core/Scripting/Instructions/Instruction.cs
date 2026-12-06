@@ -52,6 +52,8 @@ public sealed class Instruction
     public double PositionY { get; set; }
     public MouseButton MouseButton { get; set; } = MouseButton.Left;
     public int ClickCount { get; set; } = 1;
+    public bool UseCurrentMousePosition { get; set; }
+    public int ClickIntervalMs { get; set; }
 
     // WaitImage
     public string? TemplatePath { get; set; }

@@ -1,0 +1,14 @@
+{
+  "Id": "LastCloudia.DailyCollection.NoMatch",
+  "Name": "循环未命中等待",
+  "IsConfigured": true,
+  "Steps": [
+    {
+      "Parameters": {
+        "IntervalToNextInstructionMs": 0,
+        "WaitTimeMilliseconds": 500
+      },
+      "Type": "WaitTime"
+    }
+  ]
+}

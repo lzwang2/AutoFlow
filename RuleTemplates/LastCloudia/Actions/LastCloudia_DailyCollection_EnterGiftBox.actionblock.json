@@ -1,0 +1,16 @@
+{
+  "Id": "LastCloudia.DailyCollection.EnterGiftBox",
+  "Name": "进入礼物盒",
+  "IsConfigured": false,
+  "Steps": [
+    {
+      "Parameters": {
+        "PositionY": 0,
+        "PositionX": 0,
+        "IntervalToNextInstructionMs": 2000,
+        "ClickCount": 1
+      },
+      "Type": "Click"
+    }
+  ]
+}

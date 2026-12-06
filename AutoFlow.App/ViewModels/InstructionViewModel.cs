@@ -16,6 +16,21 @@ public sealed class InstructionViewModel : ObservableObject
     }
 
     public Instruction Model => _model;
+    public bool UseCurrentMousePosition
+    {
+        get => _model.UseCurrentMousePosition;
+        set { _model.UseCurrentMousePosition = value; OnPropertyChanged(); OnPropertyChanged(nameof(Summary)); }
+    }
+    public int ClickCount
+    {
+        get => _model.ClickCount;
+        set { _model.ClickCount = value; OnPropertyChanged(); OnPropertyChanged(nameof(Summary)); }
+    }
+    public int ClickIntervalMs
+    {
+        get => _model.ClickIntervalMs;
+        set { _model.ClickIntervalMs = value; OnPropertyChanged(); }
+    }
 
     public CommandType CommandType
     {
@@ -118,9 +133,12 @@ public sealed class InstructionViewModel : ObservableObject
     /// <summary>
     /// Human-readable one-line summary for the instruction list
     /// </summary>
-    public string Summary => CommandType switch
+    public string Summary => string.IsNullOrWhiteSpace(_model.Notes) ? ActionSummary : $"{_model.Notes} · {ActionSummary}";
+
+    private string ActionSummary => CommandType switch
     {
-        CommandType.Click => $"点击 ({PositionX:0}, {PositionY:0})",
+        CommandType.Click => (UseCurrentMousePosition ? "点击当前鼠标位置" : $"点击 ({PositionX:0}, {PositionY:0})") + (ClickCount > 1 ? $" × {ClickCount}" : ""),
+        CommandType.CallSkill => _model.SkillName ?? "未选择技能",
         CommandType.WaitImage => $"等待图像 {System.IO.Path.GetFileName(TemplatePath ?? "?")}" + (ClickAfterMatch ? " 并点击" : ""),
         CommandType.WaitColor => $"等待颜色 {WaitColorHex} @ ({PositionX:0}, {PositionY:0})",
         CommandType.WaitTime => $"等待 {WaitTimeMilliseconds}ms",

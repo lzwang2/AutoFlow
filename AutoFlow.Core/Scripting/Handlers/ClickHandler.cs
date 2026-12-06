@@ -11,17 +11,30 @@ public sealed class ClickHandler : InstructionHandlerBase
 
     public override async Task ExecuteAsync(Instruction instruction, ScriptExecutionContext context, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (instruction.UseCurrentMousePosition)
+        {
+            for (var i = 0; i < instruction.ClickCount; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                context.Input.Click();
+                await DelayAsync(instruction.ClickIntervalMs, cancellationToken);
+            }
+            return;
+        }
         var scriptX = (int)Math.Round(instruction.PositionX);
         var scriptY = (int)Math.Round(instruction.PositionY);
 
         // Transform from the script's reference coordinate space to screen coordinates
         var screenPos = context.ScriptToScreen(scriptX, scriptY);
 
-        context.Log($"Click: ({scriptX}, {scriptY}) → screen ({screenPos.X}, {screenPos.Y})");
+        context.LogAction($"Click: ({scriptX}, {scriptY}) → screen ({screenPos.X}, {screenPos.Y})");
 
-        context.Input.ClickAt(screenPos.X, screenPos.Y);
-
-        // Small delay after click to let UI respond
-        await DelayAsync(50, cancellationToken);
+        for (var i = 0; i < instruction.ClickCount; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            context.Input.ClickAt(screenPos.X, screenPos.Y);
+            await DelayAsync(instruction.ClickIntervalMs > 0 ? instruction.ClickIntervalMs : 50, cancellationToken);
+        }
     }
 }

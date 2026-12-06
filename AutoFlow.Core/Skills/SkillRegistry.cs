@@ -18,6 +18,8 @@ public sealed class SkillRegistry
         Register(new LastCloudia.MultiPlayerCore.MultiPlayerCoreSkill());
         Register(new LastCloudia.SinglePlayerCore.SinglePlayerCoreSkill());
         Register(new LastCloudia.WeekRound.WeekRoundSkill());
+        foreach (var stage in Enum.GetValues<LastCloudia.DailyCollection.DailyCollectionStage>())
+            Register(new LastCloudia.DailyCollection.DailyCollectionSkill(stage));
     }
 
     /// <summary>

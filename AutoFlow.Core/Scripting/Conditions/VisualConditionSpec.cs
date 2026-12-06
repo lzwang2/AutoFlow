@@ -15,6 +15,7 @@ namespace AutoFlow.Core.Scripting.Conditions;
 /// </summary>
 public sealed class VisualConditionSpec
 {
+    public bool IsConfigured { get; set; } = true;
     /// <summary>
     /// Stable identifier used for references, e.g. "LastCloudia.UnableToJoin".
     /// References use Id rather than Name so that renaming for display does not

@@ -716,8 +716,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         get => _selectedGame;
         set
         {
-            if (!IsRunning && SetProperty(ref _selectedGame, value))
+            if (IsRunning || string.Equals(_selectedGame, value, StringComparison.Ordinal)) return;
+            if (!_skipGameEditorProtection && !ProtectEditorWork()) return;
+            if (SetProperty(ref _selectedGame, value))
             {
+                _relatedConditionEditors.Clear();
+                ClearResourceFilters();
                 // The condition editor's working set belongs to one game: its entries are Ids in
                 // that game's library, and RebuildLibraryTabs would silently drop them all as
                 // "no longer in the library" anyway. Clearing explicitly says why.
@@ -1933,6 +1937,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void OpenLinearTemplateFile(string filePath)
     {
         var document = _scriptTemplateLibrary.Load(filePath);
+        if (!ProtectEditorWork()) return;
 
         SelectedTabIndex = LinearTabIndex;
         LoadLinearDocument(document, Path.GetFileNameWithoutExtension(filePath));
@@ -1947,6 +1952,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(LinearLibraryTarget));
 
         ScriptName = document.Name ?? Path.GetFileNameWithoutExtension(filePath);
+        CaptureEditorBaseline();
 
         Log($"已从线性脚本库载入 {Steps.Count} 步: {filePath}");
     }
@@ -2013,6 +2019,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     // === Script persistence ===
     private void NewScript()
     {
+        if (!ProtectEditorWork()) return;
         if (IsLinearMode)
         {
             Steps.Clear();
@@ -2047,6 +2054,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             // Detect the script type using only explicit, reliable signals:
+            if (!ProtectEditorWork()) return;
             // the .rules.json filename convention and the document's own schema
             // marker. We intentionally avoid guessing from content (e.g. the
             // mere presence of a "Rules" array), which can misclassify files.

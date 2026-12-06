@@ -53,6 +53,8 @@ public sealed class ScriptStepExpander
 
         if (document.Steps.Count == 0)
         {
+            if (document.Instructions.Count > ActionBlockGraph.MaxActions)
+                throw new ActionBlockResolutionException($"脚本 '{scriptName}' 超过 {ActionBlockGraph.MaxActions} 条动作。");
             return document.Instructions
                 .Select((instruction, index) => new ExpandedStep
                 {
@@ -75,40 +77,10 @@ public sealed class ScriptStepExpander
     {
         ArgumentNullException.ThrowIfNull(steps);
 
-        var result = new List<ExpandedStep>();
-
-        for (var i = 0; i < steps.Count; i++)
-        {
-            var step = steps[i];
-            var origin = $"{ownerLabel} 步骤 {i}";
-            step.Validate(origin);
-
-            if (step.Action is not null)
-            {
-                result.Add(BuildStep(step.Action, scriptName, origin));
-                continue;
-            }
-
-            var reference = step.BlockRef!;
-            if (_blocks is null)
-            {
-                throw new ActionBlockResolutionException(
-                    $"{origin} 引用了动作块 '{reference.BlockId}'，但未提供动作块库。");
-            }
-
-            var block = _blocks.Require(reference.BlockId, origin);
-            for (var j = 0; j < block.Steps.Count; j++)
-            {
-                result.Add(BuildStep(
-                    block.Steps[j],
-                    scriptName,
-                    $"{origin} → 动作块 '{block.Id}' 第 {j} 步"));
-            }
-        }
-
-        return result;
+        return ActionBlockGraph.Expand(steps,
+                id => _blocks?.Require(id, ownerLabel) ?? throw new ActionBlockResolutionException($"{ownerLabel} 未提供动作块库：{id}"), ownerLabel)
+            .Select(atom => BuildStep(atom.Action, scriptName, atom.Origin)).ToList();
     }
-
     private ExpandedStep BuildStep(ActionSpec spec, string scriptName, string origin)
     {
         var instruction = ActionSpecMapper.ToInstruction(spec);
