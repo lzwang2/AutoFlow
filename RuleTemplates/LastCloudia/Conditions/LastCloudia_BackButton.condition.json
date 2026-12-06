@@ -1,0 +1,17 @@
+{
+  "IsConfigured": true,
+  "Id": "LastCloudia.BackButton",
+  "Name": "左下角 Back 按钮",
+  "Description": "用于判断窗口左下角是否显示通用 Back 按钮。截图和区域坐标待在图像条件库中编辑。",
+  "TemplatePath": "LastCloudia/images/back_button.png",
+  "RegionX1": 32,
+  "RegionY1": 945,
+  "RegionX2": 140,
+  "RegionY2": 976,
+  "HasRegion": true,
+  "MatchThreshold": 0.85,
+  "MeanDiffThreshold": 30.0,
+  "ReferenceOuterWidth": 750,
+  "ReferenceOuterHeight": 1040,
+  "Tags": []
+}

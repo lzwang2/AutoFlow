@@ -10,13 +10,13 @@
     {
       "Name": "活动素材育成-返回主页",
       "Enabled": true,
-      "ConditionRef": "LastCloudia.EventMaterialTraining",
+      "ConditionRef": "LastCloudia.BackButton",
       "TriggerOnce": false,
       "Actions": [],
       "Steps": [
         {
           "BlockRef": {
-            "BlockId": "LastCloudia.BackFromEventMaterialTraining"
+            "BlockId": "LastCloudia.ClickBackButton"
           },
           "IsAction": false,
           "IsBlockRef": true

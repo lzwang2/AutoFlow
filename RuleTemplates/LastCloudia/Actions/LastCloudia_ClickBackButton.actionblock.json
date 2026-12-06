@@ -1,7 +1,7 @@
 {
-  "Id": "LastCloudia.BackFromEventMaterialTraining",
-  "Name": "活动素材育成返回主页",
-  "Description": "点击左下角通用 Back。坐标待从预览拾取。",
+  "Id": "LastCloudia.ClickBackButton",
+  "Name": "点击左下角 Back 按钮",
+  "Description": "通用点击窗口左下角 Back 按钮。坐标可在预览中拾取并调整。",
   "Steps": [
     {
       "Type": 0,
