@@ -127,6 +127,43 @@ public sealed class GameTaskScriptTests : IDisposable
     }
 
     [Fact]
+    public void PreRunRuleConditionValidationDoesNotTreatExpressionAsLiteralId()
+    {
+        var game = "LastCloudia";
+        var imageDirectory = Path.Combine(_root, game, "images");
+        Directory.CreateDirectory(imageDirectory);
+        var library = new ConditionLibrary(_root);
+        foreach (var id in new[] { "LastCloudia.BackButton", "LastCloudia.MultiplayerRoomListLogo" })
+        {
+            var fileName = id.Split('.').Last() + ".png";
+            using (var image = new OpenCvSharp.Mat(2, 2, OpenCvSharp.MatType.CV_8UC3, OpenCvSharp.Scalar.White))
+                image.SaveImage(Path.Combine(imageDirectory, fileName));
+            library.Save(new VisualConditionSpec
+            {
+                Id = id,
+                Name = id,
+                TemplatePath = $"{game}/images/{fileName}"
+            }, game);
+        }
+        library.Clear();
+        Assert.Empty(library.LoadGame(game));
+
+        var script = new RuleScript
+        {
+            Rules =
+            [
+                new Rule
+                {
+                    Name = "安全返回",
+                    ConditionRef = "LastCloudia.BackButton & !LastCloudia.MultiplayerRoomListLogo"
+                }
+            ]
+        };
+
+        GameTaskScript.ValidateRuleConditionResources(script, library, "多人游戏");
+    }
+
+    [Fact]
     public void ActionSnapshotRetainsNestedParametersAfterEditorClear()
     {
         Write("LastCloudia/Actions/wait.actionblock.json", JsonConvert.SerializeObject(new ActionBlock

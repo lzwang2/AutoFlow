@@ -46,18 +46,13 @@ public static class GameTaskScript
         if (script.Schema != "autoflow/rule-script" || script.FormatVersion != ScriptFormatVersion.Current ||
             script.Rules is not { Count: > 0 } || script.OuterWidth <= 0 || script.OuterHeight <= 0)
             throw new InvalidOperationException("脚本没有规则或窗口尺寸无效。");
+        ValidateRuleConditionResources(script, conditions, "多人游戏");
         var expander = new ScriptStepExpander(conditions, blocks);
         var shared = new SharedScriptResources(conditions, blocks, Handlers.InstructionHandlerRegistry.CreateDefault());
         var allActions = new List<ExpandedStep>();
         foreach (var rule in script.Rules)
         {
             if (rule is null) throw new InvalidOperationException("脚本含空规则。");
-            if (rule.UsesSharedCondition)
-            {
-                var expression = ParseConditionExpression(rule.ConditionRef, rule.Name);
-                foreach (var id in expression.ConditionIds)
-                    CheckImage(conditions.Require(id, "多人游戏", rule.Name));
-            }
             if (rule.Steps is null || rule.Actions is null) throw new InvalidOperationException($"规则 {rule.Name} 的动作列表为空值。");
             var actions = rule.Steps.Count > 0
                 ? expander.Expand(rule.Steps, "多人游戏", rule.Name)
@@ -97,6 +92,25 @@ public static class GameTaskScript
 
         new SharedScriptResources(conditions, blocks, Handlers.InstructionHandlerRegistry.CreateDefault())
             .ValidateSkillDependencies(steps, appDirectory);
+    }
+
+    /// <summary>
+    /// Resolves and validates every condition referenced by rule-level condition expressions.
+    /// This is shared by built-in task validation and the editor's pre-run validation so an
+    /// expression is never mistaken for one literal condition ID.
+    /// </summary>
+    public static void ValidateRuleConditionResources(
+        RuleScript script, ConditionLibrary conditions, string scriptName)
+    {
+        foreach (var rule in script.Rules)
+        {
+            if (rule is null) throw new InvalidOperationException("脚本含空规则。");
+            if (!rule.UsesSharedCondition) continue;
+
+            var expression = ParseConditionExpression(rule.ConditionRef, rule.Name);
+            foreach (var id in expression.ConditionIds)
+                CheckImage(conditions.Require(id, scriptName, rule.Name));
+        }
     }
 
     private static void CheckImage(VisualConditionSpec condition) => ResourceConfiguration.ValidateCondition(condition);

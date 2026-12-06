@@ -250,8 +250,7 @@ public sealed partial class MainViewModel
                 : expander.Expand(document!, taskName);
             skillResources.ValidateSkillDependencies(taskSteps);
             if (ruleScript is not null)
-                foreach (var rule in ruleScript.Rules.Where(r => r.UsesSharedCondition))
-                    ResourceConfiguration.ValidateCondition(conditions.Require(rule.ConditionRef!, taskName, rule.Name));
+                GameTaskScript.ValidateRuleConditionResources(ruleScript, conditions, taskName);
 
             ct.ThrowIfCancellationRequested();
             var transform = new CoordinateTransformService();
