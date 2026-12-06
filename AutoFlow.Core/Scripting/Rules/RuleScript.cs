@@ -69,9 +69,9 @@ public sealed class Rule
     public bool Enabled { get; set; } = true;
 
     /// <summary>
-    /// Id of a shared <see cref="Conditions.VisualConditionSpec"/> in the game's condition
-    /// library. This is the concept the spec calls <c>IfImage</c> — expressed as a reference
-    /// rather than a new enum value, so nothing about rule dispatch changes.
+    /// Boolean expression over shared <see cref="Conditions.VisualConditionSpec"/> IDs in the
+    /// game's condition library. A plain ID remains valid; compound expressions support
+    /// <c>!</c>, <c>&amp;</c>, <c>|</c>, and parentheses.
     ///
     /// <para>Empty means the rule is an unconditional catch-all and always matches
     /// (<c>MultiPlayerGame.rules.json</c> relies on that).</para>

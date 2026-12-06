@@ -53,7 +53,11 @@ public static class GameTaskScript
         {
             if (rule is null) throw new InvalidOperationException("脚本含空规则。");
             if (rule.UsesSharedCondition)
-                CheckImage(conditions.Require(rule.ConditionRef!, "多人游戏", rule.Name));
+            {
+                var expression = ParseConditionExpression(rule.ConditionRef, rule.Name);
+                foreach (var id in expression.ConditionIds)
+                    CheckImage(conditions.Require(id, "多人游戏", rule.Name));
+            }
             if (rule.Steps is null || rule.Actions is null) throw new InvalidOperationException($"规则 {rule.Name} 的动作列表为空值。");
             var actions = rule.Steps.Count > 0
                 ? expander.Expand(rule.Steps, "多人游戏", rule.Name)
@@ -96,4 +100,17 @@ public static class GameTaskScript
     }
 
     private static void CheckImage(VisualConditionSpec condition) => ResourceConfiguration.ValidateCondition(condition);
+
+    private static ConditionExpression ParseConditionExpression(string? value, string ruleName)
+    {
+        try
+        {
+            return ConditionExpressionParser.Parse(value)
+                ?? throw new ConditionExpressionParseException("条件表达式为空", 0);
+        }
+        catch (ConditionExpressionParseException ex)
+        {
+            throw new InvalidOperationException($"规则 '{ruleName}' 的条件表达式无效：{value}；{ex.Message}", ex);
+        }
+    }
 }

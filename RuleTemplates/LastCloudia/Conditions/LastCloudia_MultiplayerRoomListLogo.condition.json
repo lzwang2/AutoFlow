@@ -1,0 +1,17 @@
+{
+  "IsConfigured": true,
+  "Id": "LastCloudia.MultiplayerRoomListLogo",
+  "Name": "多人房间列表顶部 Logo",
+  "Description": "用于判断多人房间列表顶部 Logo。请在图像条件库中补充截图和匹配区域后勾选配置已完成。",
+  "TemplatePath": "LastCloudia/images/multiplayer_room_list_logo.png",
+  "RegionX1": 299,
+  "RegionY1": 185,
+  "RegionX2": 436,
+  "RegionY2": 219,
+  "HasRegion": true,
+  "MatchThreshold": 0.85,
+  "MeanDiffThreshold": 30.0,
+  "ReferenceOuterWidth": 750,
+  "ReferenceOuterHeight": 1040,
+  "Tags": []
+}

@@ -5,6 +5,7 @@ using AutoFlow.Core.Scripting;
 using AutoFlow.Core.Scripting.Conditions;
 using AutoFlow.Core.Scripting.Instructions;
 using AutoFlow.Core.Scripting.Migration;
+using AutoFlow.Core.Scripting.Rules;
 using Newtonsoft.Json.Linq;
 using Xunit;
 using Xunit.Abstractions;
@@ -34,6 +35,17 @@ public class MigrationStructuralEquivalenceTests
     // the preset loader and rule tests, but are excluded from the historical equivalence check.
     private static readonly HashSet<string> AddedPostMigrationRuleConditions =
         ["LastCloudia.EventMaterialTraining", "LastCloudia.BackButton", "LastCloudia.Home"];
+
+    private static bool IsAddedPostMigrationRule(string? conditionRef)
+    {
+        if (string.IsNullOrWhiteSpace(conditionRef)) return false;
+        try
+        {
+            var expression = ConditionExpressionParser.Parse(conditionRef);
+            return expression?.ConditionIds.Any(AddedPostMigrationRuleConditions.Contains) == true;
+        }
+        catch (ConditionExpressionParseException) { return false; }
+    }
 
     /// <summary>
     /// Tuning applied to a script deliberately, after the migration, that this test must not read
@@ -207,7 +219,7 @@ public class MigrationStructuralEquivalenceTests
             var current = GameTaskScript.Load(currentFile);
             current.Rules = current.Rules
                 .Where(rule => currentPath != "RuleTemplates/LastCloudia/Rules/MultiPlayerGame.rules.json" ||
-                    !AddedPostMigrationRuleConditions.Contains(rule.ConditionRef ?? string.Empty))
+                    !IsAddedPostMigrationRule(rule.ConditionRef))
                 .ToList();
             var blocks = new AutoFlow.Core.Scripting.Actions.ActionBlockLibrary(Path.Combine(repoRoot, "RuleTemplates"));
             blocks.LoadGame(Game);

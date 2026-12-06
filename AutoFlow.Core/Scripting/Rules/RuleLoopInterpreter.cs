@@ -132,7 +132,10 @@ public sealed class RuleLoopInterpreter
         public required Rule Rule { get; init; }
 
         /// <summary>Null for an unconditional catch-all rule, which always matches.</summary>
-        public VisualConditionSpec? Condition { get; init; }
+        public ConditionExpression? ConditionExpression { get; init; }
+
+        /// <summary>All conditions referenced by the expression, resolved before the first frame.</summary>
+        public required IReadOnlyDictionary<string, VisualConditionSpec> Conditions { get; init; }
 
         public required List<ExpandedStep> Actions { get; init; }
     }
@@ -150,7 +153,7 @@ public sealed class RuleLoopInterpreter
             var rule = script.Rules[i];
             var label = $"规则 #{i} [{rule.Id ?? rule.Name}]";
 
-            var condition = ResolveCondition(rule, scriptName, label);
+            var (conditionExpression, conditions) = ResolveCondition(rule, scriptName, label);
             if (rule.UsesSharedCondition)
             {
                 sharedCount++;
@@ -178,7 +181,8 @@ public sealed class RuleLoopInterpreter
             {
                 Index = i,
                 Rule = rule,
-                Condition = condition,
+                ConditionExpression = conditionExpression,
+                Conditions = conditions,
                 Actions = actions
             });
         }
@@ -197,10 +201,22 @@ public sealed class RuleLoopInterpreter
     /// for the catch-all case. Returning null is a real outcome here, not a failure —
     /// <c>MultiPlayerGame.rules.json</c> depends on a trailing rule with no condition at all.
     /// </summary>
-    private VisualConditionSpec? ResolveCondition(Rule rule, string scriptName, string label)
+    private (ConditionExpression? Expression, IReadOnlyDictionary<string, VisualConditionSpec> Conditions)
+        ResolveCondition(Rule rule, string scriptName, string label)
     {
         if (!rule.UsesSharedCondition)
-            return null;
+            return (null, new Dictionary<string, VisualConditionSpec>(StringComparer.OrdinalIgnoreCase));
+
+        ConditionExpression expression;
+        try
+        {
+            expression = ConditionExpressionParser.Parse(rule.ConditionRef)
+                ?? throw new ConditionExpressionParseException("条件表达式为空", 0);
+        }
+        catch (ConditionExpressionParseException ex)
+        {
+            throw new InvalidOperationException($"{label} 的条件表达式无效：{rule.ConditionRef}；{ex.Message}", ex);
+        }
 
         if (_conditions is null)
         {
@@ -208,10 +224,15 @@ public sealed class RuleLoopInterpreter
                 $"{label} 引用了条件 '{rule.ConditionRef}'，但未提供条件库。");
         }
 
-        var condition = _conditions.Require(rule.ConditionRef!, scriptName, label);
-        if (!condition.IsConfigured)
-            throw new InvalidOperationException($"条件待配置：{condition.Name} ({condition.Id})");
-        return condition;
+        var conditions = new Dictionary<string, VisualConditionSpec>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in expression.ConditionIds)
+        {
+            var condition = _conditions.Require(id, scriptName, label);
+            ResourceConfiguration.ValidateCondition(condition);
+            conditions[id] = condition;
+        }
+
+        return (expression, conditions);
     }
 
     /// <summary>
@@ -228,17 +249,10 @@ public sealed class RuleLoopInterpreter
         {
             // A non-null Condition now always comes from the shared library, so no need to
             // check UsesSharedCondition separately.
-            if (entry.Condition is null)
+            foreach (var condition in entry.Conditions.Values)
             {
-                continue;
-            }
-
-            var check = ReferenceSpaceValidator.Check(
-                entry.Condition, script.OuterWidth, script.OuterHeight);
-
-            if (!check.IsOk && reported.Add(entry.Condition.Id))
-            {
-                context.Log($"  [警告] {check.Message}");
+                var check = ReferenceSpaceValidator.Check(condition, script.OuterWidth, script.OuterHeight);
+                if (!check.IsOk && reported.Add(condition.Id)) context.Log($"  [警告] {check.Message}");
             }
         }
     }
@@ -251,6 +265,10 @@ public sealed class RuleLoopInterpreter
         List<ResolvedRule> resolved, ScriptExecutionContext context, Mat frame,
         HashSet<int> firedOnce, bool verbose = false)
     {
+        // A condition may occur more than once in one expression, or in several rules. Match it
+        // once for this captured frame so every occurrence observes exactly the same result.
+        var results = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
         for (var i = 0; i < resolved.Count; i++)
         {
             var entry = resolved[i];
@@ -265,7 +283,7 @@ public sealed class RuleLoopInterpreter
             }
 
             // Unconditional rule always matches (fallback/catch-all semantics).
-            if (entry.Condition is null)
+            if (entry.ConditionExpression is null)
             {
                 return i;
             }
@@ -275,9 +293,15 @@ public sealed class RuleLoopInterpreter
             {
                 context.Log(
                     $"  [DEBUG] 尝试匹配规则 #{i} '{rule.Name}', 共享条件 '{rule.ConditionRef}', " +
-                    $"模板: {entry.Condition.EffectiveTemplatePath}");
+                    $"条件数: {entry.Conditions.Count}");
             }
-            if (VisualConditionEvaluator.Evaluate(entry.Condition, frame, context) is not null)
+            if (entry.ConditionExpression.Evaluate(id =>
+                {
+                    if (results.TryGetValue(id, out var matched)) return matched;
+                    matched = VisualConditionEvaluator.Evaluate(entry.Conditions[id], frame, context) is not null;
+                    results[id] = matched;
+                    return matched;
+                }))
             {
                 return i;
             }
@@ -347,16 +371,16 @@ public sealed class RuleLoopInterpreter
                     continue;
                 }
 
-                var condition = rules[i].Condition;
-                if (condition is null || !condition.HasRegion)
+                var conditionIndex = 0;
+                foreach (var condition in rules[i].Conditions.Values)
                 {
-                    continue;
+                    if (!condition.HasRegion) continue;
+                    // Same region maths the matcher uses, so the dump shows what was actually searched.
+                    using var roi = new Mat(frame, VisualConditionEvaluator.ResolveRegion(condition, frame, context));
+                    var regionSuffix = conditionIndex++ == 0 ? $"rule{i}" : $"rule{i}_{conditionIndex - 1}";
+                    var regionPath = Path.Combine(context.FrameDebugPath!, $"{baseFilename}_{regionSuffix}_region.png");
+                    roi.SaveImage(regionPath);
                 }
-
-                // Same region maths the matcher uses, so the dump shows what was actually searched.
-                using var roi = new Mat(frame, VisualConditionEvaluator.ResolveRegion(condition, frame, context));
-                var regionPath = Path.Combine(context.FrameDebugPath!, $"{baseFilename}_rule{i}_region.png");
-                roi.SaveImage(regionPath);
             }
 
             if (tickCount == 1)

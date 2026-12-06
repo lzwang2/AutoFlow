@@ -531,6 +531,10 @@
                                     <TextBlock Text="判定条件 (共享)" FontWeight="Bold" Margin="0,8,0,2" Foreground="#0066CC" />
                                     <TextBlock Text="{Binding SelectedRule.ConditionSummary}" Foreground="#555" TextWrapping="Wrap" />
                                     <TextBlock Text="引用条件 (留空 = 无条件兜底规则)" Margin="0,6,0,2" />
+                                    <TextBox Text="{Binding SelectedRule.ConditionRef, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="支持 A、A &amp; B、A &amp; !B、(A | B) &amp; !C；留空表示无条件兜底" />
+                                    <TextBlock Text="支持 ! 取反、&amp; 且、| 或和括号；条件 ID 之间可用空格。单条件也可从下方列表选择。"
+                                               Foreground="#777" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,2" />
                                     <ComboBox ItemsSource="{Binding AvailableConditions}"
                                               SelectedItem="{Binding SelectedCondition}"
                                               DisplayMemberPath="DisplayText" />

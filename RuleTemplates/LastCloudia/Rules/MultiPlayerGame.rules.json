@@ -10,7 +10,7 @@
     {
       "Name": "活动素材育成-返回主页",
       "Enabled": true,
-      "ConditionRef": "LastCloudia.BackButton",
+      "ConditionRef": "LastCloudia.BackButton & !LastCloudia.MultiplayerRoomListLogo",
       "TriggerOnce": false,
       "Actions": [],
       "Steps": [

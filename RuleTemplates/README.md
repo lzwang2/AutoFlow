@@ -20,7 +20,7 @@ RuleTemplates/
 
 Last Cloudia 多人技能的表情包界面和最后结算页面判定分别使用共享条件 `LastCloudia.Emoji` 与 `LastCloudia.BattleLastResult`，图片位于 `LastCloudia/images/`。在「图像条件库」中「导入已有条件」，选中条件并开始捕获后，可用「按当前区域截图并覆盖」直接替换运行目录图片；此操作不修改条件 JSON。需要保留到源码时，另行将运行目录图片复制回源码模板库。
 
-多人游戏脚本还包含活动素材育成界面和主页的外层恢复分支：`LastCloudia.EventMaterialTraining` 触发通用动作块 `LastCloudia.ClickBackButton` 点击左下角 Back，`LastCloudia.Home` 触发 `LastCloudia.EnterMultiplayer` 重新进入多人游戏。两个条件和两个动作块已加入模板库，截图与点击坐标可继续在编辑器的图像条件库和动作块库中调整。
+多人游戏脚本还包含活动素材育成界面和主页的外层恢复分支：`LastCloudia.BackButton & !LastCloudia.MultiplayerRoomListLogo` 触发通用动作块 `LastCloudia.ClickBackButton` 点击左下角 Back，`LastCloudia.Home` 触发 `LastCloudia.EnterMultiplayer` 重新进入多人游戏。条件表达式中的两个条件和动作块均在模板库中，截图与点击坐标可继续在编辑器的图像条件库和动作块库中调整。
 
 ## 规则模板列表（Last Cloudia）
 

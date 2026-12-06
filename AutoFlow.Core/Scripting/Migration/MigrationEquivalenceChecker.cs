@@ -93,10 +93,30 @@ public static class MigrationEquivalenceChecker
             VisualConditionSpec? condition = null;
             if (!string.IsNullOrWhiteSpace(conditionRef))
             {
-                if (!conditions.TryGetValue(conditionRef, out condition))
+                ConditionExpression expression;
+                try
+                {
+                    expression = ConditionExpressionParser.Parse(conditionRef)
+                        ?? throw new ConditionExpressionParseException("条件表达式为空", 0);
+                }
+                catch (ConditionExpressionParseException ex)
                 {
                     throw new InvalidOperationException(
-                        $"规则 '{name}' 引用的条件 '{conditionRef}' 在条件库中不存在。");
+                        $"规则 '{name}' 的条件表达式无效：{conditionRef}；{ex.Message}", ex);
+                }
+
+                foreach (var id in expression.ConditionIds)
+                {
+                    if (!conditions.TryGetValue(id, out var resolved))
+                    {
+                        throw new InvalidOperationException(
+                            $"规则 '{name}' 引用的条件 '{id}' 在条件库中不存在。");
+                    }
+
+                    // RuleBehaviour predates compound expressions and can carry one image only.
+                    // Structural migration tests filter intentional post-migration compound rules;
+                    // use the first resolved condition for the remaining legacy comparison data.
+                    condition ??= resolved;
                 }
             }
 

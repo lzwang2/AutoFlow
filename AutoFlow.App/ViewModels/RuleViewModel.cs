@@ -158,6 +158,8 @@ public sealed class RuleViewModel : ObservableObject, IConditionConsumer
         {
             _model.ConditionRef = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
             OnPropertyChanged();
+            OnPropertyChanged(nameof(Condition));
+            OnPropertyChanged(nameof(ReferencedConditionIds));
             RefreshConditionView();
         }
     }
@@ -168,9 +170,36 @@ public sealed class RuleViewModel : ObservableObject, IConditionConsumer
         set { _model.TriggerOnce = value; OnPropertyChanged(); OnPropertyChanged(nameof(Summary)); }
     }
 
-    /// <summary>The resolved condition, or null when unset or unresolvable.</summary>
-    public VisualConditionSpec? Condition =>
-        _model.UsesSharedCondition ? _lookupCondition?.Invoke(_model.ConditionRef!) : null;
+    /// <summary>
+    /// The resolved condition for a plain single-ID reference. Compound expressions expose
+    /// their individual conditions through <see cref="ReferencedConditionIds"/> instead.
+    /// </summary>
+    public VisualConditionSpec? Condition
+    {
+        get
+        {
+            if (!_model.UsesSharedCondition) return null;
+            try
+            {
+                var expression = ConditionExpressionParser.Parse(_model.ConditionRef);
+                return expression is { ConditionIds: { Count: 1 } } &&
+                       string.Equals(expression.ConditionIds[0], _model.ConditionRef?.Trim(), StringComparison.OrdinalIgnoreCase)
+                    ? _lookupCondition?.Invoke(expression.ConditionIds[0])
+                    : null;
+            }
+            catch (ConditionExpressionParseException) { return null; }
+        }
+    }
+
+    public IReadOnlyList<string> ReferencedConditionIds
+    {
+        get
+        {
+            if (!_model.UsesSharedCondition) return Array.Empty<string>();
+            try { return ConditionExpressionParser.Parse(_model.ConditionRef)?.ConditionIds ?? Array.Empty<string>(); }
+            catch (ConditionExpressionParseException) { return Array.Empty<string>(); }
+        }
+    }
 
     /// <summary>
     /// Describes the referenced condition for the editor. Distinguishes "no condition"
@@ -184,9 +213,29 @@ public sealed class RuleViewModel : ObservableObject, IConditionConsumer
             if (!_model.UsesSharedCondition)
                 return "无条件 (兜底规则，总是命中)";
 
+            ConditionExpression expression;
+            try
+            {
+                expression = ConditionExpressionParser.Parse(_model.ConditionRef)
+                    ?? throw new ConditionExpressionParseException("条件表达式为空", 0);
+            }
+            catch (ConditionExpressionParseException ex)
+            {
+                return $"⚠ 条件表达式无效：{ex.Message}";
+            }
+
+            var missing = expression.ConditionIds
+                .Where(id => _lookupCondition?.Invoke(id) is null)
+                .ToArray();
+            if (missing.Length > 0)
+                return $"⚠ 找不到条件：{string.Join(", ", missing)}";
+
+            if (expression.ConditionIds.Count > 1 || !string.Equals(
+                    expression.ConditionIds[0], _model.ConditionRef?.Trim(), StringComparison.OrdinalIgnoreCase))
+                return $"表达式：{_model.ConditionRef}（已解析 {expression.ConditionIds.Count} 个条件）";
+
             var condition = Condition;
-            if (condition is null)
-                return $"⚠ 条件 '{_model.ConditionRef}' 在当前条件库中找不到";
+            if (condition is null) return $"⚠ 条件 '{_model.ConditionRef}' 在当前条件库中找不到";
 
             var region = condition.HasRegion
                 ? $"区域 ({condition.RegionX1},{condition.RegionY1})-({condition.RegionX2},{condition.RegionY2})"

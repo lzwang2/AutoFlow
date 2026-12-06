@@ -1700,15 +1700,33 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (SelectedRule is null) return;
 
-        var condition = SelectedRule.Condition;
-
-        if (SelectedRule.Model.UsesSharedCondition && condition is null)
+        ConditionExpression? expression;
+        try
         {
-            MessageBox.Show(
-                $"规则引用的条件 '{SelectedRule.ConditionRef}' 在条件库中找不到，无法保存到规则库。",
-                "错误", MessageBoxButton.OK, MessageBoxImage.Warning);
+            expression = ConditionExpressionParser.Parse(SelectedRule.ConditionRef);
+        }
+        catch (ConditionExpressionParseException ex)
+        {
+            MessageBox.Show($"规则条件表达式无效：\n{ex.Message}", "无法保存规则",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+
+        if (expression is not null)
+        {
+            var missing = expression.ConditionIds
+                .Where(id => !_conditionLibrary.TryGet(id, out _))
+                .ToArray();
+            if (missing.Length > 0)
+            {
+                MessageBox.Show(
+                    $"规则表达式引用的条件不存在：\n{string.Join("、", missing)}",
+                    "无法保存规则", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+        }
+
+        var condition = SelectedRule.Condition;
 
         try
         {
@@ -2318,6 +2336,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 {
                     rule.SyncActions();
                 }
+                ValidateRuleConditionExpressionsForSave(Rules);
                 var script = BuildRuleDocument();
                 _ruleService.Save(script, path);
                 Log($"保存规则脚本: {path}");
@@ -2329,6 +2348,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             MessageBox.Show($"保存失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
+        }
+    }
+
+    private void ValidateRuleConditionExpressionsForSave(IEnumerable<RuleViewModel> rules)
+    {
+        foreach (var rule in rules.Where(r => r.Model.UsesSharedCondition))
+        {
+            ConditionExpression expression;
+            try
+            {
+                expression = ConditionExpressionParser.Parse(rule.ConditionRef)
+                    ?? throw new ConditionExpressionParseException("条件表达式为空", 0);
+            }
+            catch (ConditionExpressionParseException ex)
+            {
+                throw new InvalidOperationException($"规则 '{rule.Name}' 的条件表达式无效：{ex.Message}", ex);
+            }
+
+            var missing = expression.ConditionIds.Where(id => !_conditionLibrary.TryGet(id, out _)).ToArray();
+            if (missing.Length > 0)
+                throw new InvalidOperationException(
+                    $"规则 '{rule.Name}' 的条件表达式引用了不存在的条件：{string.Join("、", missing)}");
         }
     }
 

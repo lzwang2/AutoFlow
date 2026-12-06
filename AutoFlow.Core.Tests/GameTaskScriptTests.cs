@@ -84,6 +84,49 @@ public sealed class GameTaskScriptTests : IDisposable
     }
 
     [Fact]
+    public void RuleConditionExpressionsValidateEveryReferencedCondition()
+    {
+        var game = "LastCloudia";
+        var imageDirectory = Path.Combine(_root, game, "images");
+        Directory.CreateDirectory(imageDirectory);
+        var library = new ConditionLibrary(_root);
+        foreach (var id in new[] { "LastCloudia.BackButton", "LastCloudia.MultiplayerRoomListLogo" })
+        {
+            var fileName = id.Split('.').Last() + ".png";
+            using (var image = new OpenCvSharp.Mat(2, 2, OpenCvSharp.MatType.CV_8UC3, OpenCvSharp.Scalar.White))
+                image.SaveImage(Path.Combine(imageDirectory, fileName));
+            library.Save(new VisualConditionSpec
+            {
+                Id = id,
+                Name = id,
+                TemplatePath = $"{game}/images/{fileName}"
+            }, game);
+        }
+
+        library.Clear();
+        Assert.Empty(library.LoadGame(game));
+        var rule = new Rule
+        {
+            Name = "安全返回",
+            ConditionRef = "LastCloudia.BackButton & !LastCloudia.MultiplayerRoomListLogo"
+        };
+        var script = new RuleScript { Rules = [rule] };
+
+        GameTaskScript.Validate(script, library, new ActionBlockLibrary(_root), _root);
+
+        rule.ConditionRef = "LastCloudia.BackButton & !LastCloudia.Missing";
+        var missing = Assert.Throws<ConditionResolutionException>(
+            () => GameTaskScript.Validate(script, library, new ActionBlockLibrary(_root), _root));
+        Assert.Contains("LastCloudia.Missing", missing.Message);
+
+        rule.ConditionRef = "LastCloudia.BackButton & !";
+        var syntax = Assert.Throws<InvalidOperationException>(
+            () => GameTaskScript.Validate(script, library, new ActionBlockLibrary(_root), _root));
+        Assert.Contains("安全返回", syntax.Message);
+        Assert.Contains("位置", syntax.Message);
+    }
+
+    [Fact]
     public void ActionSnapshotRetainsNestedParametersAfterEditorClear()
     {
         Write("LastCloudia/Actions/wait.actionblock.json", JsonConvert.SerializeObject(new ActionBlock

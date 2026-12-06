@@ -18,6 +18,7 @@
 | 文档 | 用途 | 状态 |
 |---|---|---|
 | [编辑器关联资源筛选](features/related-resources/Spec.md) | 条件与动作的关联筛选、展示顺序、清除筛选及编辑保护 | 已实现，自动化与布局验证通过，体验待验收 |
+| [规则条件表达式](features/rule-condition-expressions/Spec.md) | 规则 `ConditionRef` 的且、或、取反和括号表达式 | 已实现，Core/App 自动化验证通过，实机待验收 |
 | [图像条件原始截图查看](features/condition-image-preview/Spec.md) | 原始图片查看、缩放、路径与区域信息 | 已实现，Debug 构建通过，界面待验收 |
 | [每日登录收菜流程设计](features/daily-collection/Spec.md) | 七个顺序环节、循环与串行动作、退出条件及 App 编辑要求 | 已实现，参数待补充、实机待验收 |
 | [每日登录收菜实施计划](features/daily-collection/Plan.md) | 技能与资源拆分、配置编辑、实施阶段及验收清单 | 阶段 1～4 完成，自动化通过，实机待验收 |
