@@ -749,8 +749,11 @@
                         <!-- Condition editor -->
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel Visibility="{Binding SelectedLibraryCondition, Converter={StaticResource NullToVis}}">
-                                <TextBlock Text="{Binding SelectedLibraryCondition.Id}"
-                                           FontFamily="Consolas" FontWeight="Bold" Foreground="#0066CC" />
+                                <TextBox Text="{Binding SelectedLibraryCondition.Id, Mode=OneWay}"
+                                         IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                                         FontFamily="Consolas" FontWeight="Bold" Foreground="#0066CC"
+                                         Background="Transparent" BorderThickness="0" Padding="0"
+                                         ToolTip="ID 不可修改，但可以选中并复制" />
                                 <TextBlock Text="Id 不可修改：改了会让所有引用它的规则和步骤失效"
                                            Foreground="#777" FontSize="11" Margin="0,2,0,0" />
 
